@@ -11,6 +11,7 @@ import image
 from PIL import Image
 import os
 
+
 def interpolate_transformation(transform_keyframes, t):
     if t <= transform_keyframes[0]["time"]:             #from hw 1
         return transform_keyframes[0]["transform"]      #clamp test to ensure t
@@ -281,13 +282,11 @@ def proj(args):
         array_length=TAM_LAYERS, mip_count=TAM_MIPS,
         usage=spy.TextureUsage.shader_resource | spy.TextureUsage.copy_destination,
     )
-    for layer in range(TAM_LAYERS):
-        img = Image.open(os.path.join(TAM_DIR, f'tone_{layer}.png')).convert('L')
-        for mip in range(TAM_MIPS):
-            size = 256 >> mip
-            m = img if mip == 0 else img.resize((size, size), Image.LANCZOS)
-            # PNG is white paper / dark ink -> store ink coverage (1 = ink)
-            coverage = 255 - np.asarray(m, dtype=np.uint8)
+    for layer in range(TAM_LAYERS):          # tone 0..5
+        for mip in range(TAM_MIPS):          # 256, 128, 64
+            path = os.path.join(TAM_DIR, f'tone_{layer}_mip{mip}.png')
+            img = Image.open(path).convert('L')
+            coverage = 255 - np.asarray(img, dtype=np.uint8) #1 = ink
             tam.copy_from_numpy(np.ascontiguousarray(coverage), layer=layer, mip=mip)
 
     tam_sampler = slang_device.create_sampler(
@@ -352,6 +351,18 @@ def proj(args):
         format=spy.Format.d32_float,
         usage=spy.TextureUsage.depth_stencil
     )
+
+    normal_image = slang_device.create_texture(                                 #added
+        width=width, height=height, format=spy.Format.rgba32_float,
+        usage=spy.TextureUsage.render_target | spy.TextureUsage.shader_resource)
+    normal_view = normal_image.create_view()
+    final_image = slang_device.create_texture(
+        width=width, height=height, format=spy.Format.rgba32_float,
+        usage=(spy.TextureUsage.unordered_access | spy.TextureUsage.shader_resource
+            | spy.TextureUsage.copy_source))
+
+
+
     color_view = color_image.create_view()
     depth_view = depth_image.create_view()
 
@@ -360,7 +371,8 @@ def proj(args):
         input_layout=None,
         primitive_topology=spy.PrimitiveTopology.triangle_list,
         targets=[
-            spy.ColorTargetDesc({"format": color_image.format})
+            spy.ColorTargetDesc({"format": color_image.format}),
+            spy.ColorTargetDesc({"format": normal_image.format})                # added normal target
         ],
         depth_stencil=spy.DepthStencilDesc({
             "format": spy.Format.d32_float,
@@ -373,7 +385,9 @@ def proj(args):
         }),
     )
 
-    render_pass_desc = spy.RenderPassDesc({
+    outline_shader = device.load_compute_shader(slang_device, 'hw2/outline.slang', 'outline')       #outline shader
+
+    render_pass_desc = spy.RenderPassDesc({                 
         'color_attachments': [
             spy.RenderPassColorAttachment({
                 'view': color_view,
@@ -383,7 +397,13 @@ def proj(args):
                     scene.background[0],
                     scene.background[1], 
                     scene.background[2], 1.0),
-            })
+            }),
+            spy.RenderPassColorAttachment({                                     # added rendercolorattachment SV_target -> normal image
+                'view': normal_view,
+                'load_op': spy.LoadOp.clear,
+                'store_op': spy.StoreOp.store,
+                'clear_value': spy.float4(0.0, 0.0, 0.0, 1e6),                  # background = very far
+            }),
         ],
         'depth_stencil_attachment': spy.RenderPassDepthStencilAttachment({
             'view': depth_view,
@@ -468,8 +488,26 @@ def proj(args):
 
         render_pass.end()
 
+        outline_shader.kernel.dispatch(
+            thread_count=[width, height, 1],     # one thread per pixel
+            command_encoder=command_encoder,
+            # Globals in outline.slang must go through vars={...};
+            # plain keyword args only bind to entry-point parameters.
+            vars={
+                'color_in': color_image,
+                'nd_in': normal_image,
+                'out_image': final_image,
+                'width': width,
+                'height': height,
+                'depth_thresh': 0.05,
+                'normal_thresh': 0.4,
+                'line_color': spy.float3(0.0, 0.0, 0.0),
+                'radius': 1,
+            },
+        )
+
     if args.output == None:
-        app = window.App(slang_device, color_image)
+        app = window.App(slang_device, final_image)
         vars = {'time': 0.0}
         def update(t, vars):
             vars['time'] = t
@@ -486,4 +524,4 @@ def proj(args):
         slang_device.submit_command_buffer(
             command_encoder.finish()
         )
-        image.save_png(args.output, color_image.to_numpy())
+        image.save_png(args.output, final_image.to_numpy())

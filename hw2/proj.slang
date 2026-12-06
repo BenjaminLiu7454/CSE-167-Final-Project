@@ -11,6 +11,8 @@ uniform float3 camera_position;
 uniform float3 Ks;
 uniform float exponent;
 
+
+
 Texture2D<float4> Kd_texture;
 SamplerState Kd_sampler;
 
@@ -21,6 +23,7 @@ SamplerState tam_sampler;        // wrap addressing + trilinear filtering
 uniform float hatch_scale;       // how many times the hatch tile repeats over uv
 
 static const int TAM_LAYERS = 6;
+
 
 struct VertexOutput {
     float4 position : SV_Position;
@@ -63,8 +66,13 @@ float tam_coverage(float2 uv, float tone) {
     return lerp(cov_low, cov_high, f);
 }
 
+struct FragOut {                //returns color + normal
+    float4 color : SV_Target0;
+    float4 normal_depth : SV_Target1; // xyz = normal, w = distance to camera
+};
+
 [shader("fragment")]
-float4 fragment_main(VertexOutput input) : SV_Target {
+FragOut fragment_main(VertexOutput input) {
     float3 Kd = Kd_texture.Sample(Kd_sampler, input.uv).rgb;
 
     float3 n = normalize(input.world_normal);
@@ -89,5 +97,9 @@ float4 fragment_main(VertexOutput input) : SV_Target {
     float3 ink_color   = float3(0.05, 0.05, 0.08);
 
     float3 color = lerp(paper_color, ink_color, coverage);
-    return float4(color, 1.0);
-}
+    FragOut o;
+        o.color = float4(color, 1.0);
+        o.normal_depth = float4(n, length(camera_position - input.world_position));
+        return o;
+    }
+
