@@ -6,6 +6,41 @@ uniform float depth_thresh, normal_thresh;
 uniform float3 line_color;
 uniform int radius;         //thicker outline
 
+// ---- BOIL: hand-drawn "boiling" lines ----
+uniform int boil_frame;     // changes a few times per second (floor(t * boil_fps)); same value = same wobble
+uniform float boil_amount;  // how far lines wander, in pixels (0 = off)
+uniform float boil_scale;   // size of one wiggle along the line, in pixels
+
+// Integer hash -> [0, 1]. Same inputs always give the same value, so a
+// given boil_frame always produces the same drawing (no flicker within it).
+float hash(int2 c, int seed) {
+    uint h = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u ^ uint(seed) * 83492791u;
+    h = (h ^ (h >> 13u)) * 1274126177u;
+    h ^= h >> 16u;
+    return float(h & 0xffffu) / 65535.0;
+}
+
+// Smooth 2D value noise: random values on a grid, blended smoothly between
+// grid points, so nearby pixels get similar offsets and lines stay connected.
+float value_noise(float2 x, int seed) {
+    int2 i = int2(floor(x));
+    float2 f = frac(x);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i, seed);
+    float b = hash(i + int2(1, 0), seed);
+    float c = hash(i + int2(0, 1), seed);
+    float d = hash(i + int2(1, 1), seed);
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+// Per-pixel displacement in pixels, in [-boil_amount, boil_amount].
+int2 boil_offset(int2 p) {
+    float2 x = float2(p) / max(boil_scale, 1.0);
+    float2 n = float2(value_noise(x, boil_frame * 2), value_noise(x, boil_frame * 2 + 1));
+    return int2(round((n * 2.0 - 1.0) * boil_amount));
+}
+// ---- end BOIL ----
+
 // normal_image is cleared to (0,0,0, 1e6), so any pixel this far away is
 // empty background (no surface was drawn there).
 static const float BG_DEPTH = 1e5;
@@ -15,13 +50,18 @@ static const float BG_DEPTH = 1e5;
 void outline(uint3 tid: SV_DispatchThreadID) {
     int2 p = int2(tid.xy);
     if (p.x >= width || p.y >= height) return;
-    float4 c = nd_in[p];
+
+    // BOIL: run the edge test at a slightly shifted spot. Shifting the
+    // lookup moves the detected line the other way, so lines wobble.
+    int2 pb = clamp(p + boil_offset(p), int2(0, 0), int2(width - 1, height - 1));
+
+    float4 c = nd_in[pb];                                           // BOIL: was nd_in[p]
     bool c_bg = c.w > BG_DEPTH;
     float edge = 0.0;
     for (int dy = -radius; dy <= radius; dy++) {
         for (int dx = -radius; dx <= radius; dx++) {
             if (dx * dx + dy * dy > radius * radius) continue; // round brush, not square
-            int2 q = clamp(p + int2(dx, dy), int2(0, 0), int2(width - 1, height - 1));
+            int2 q = clamp(pb + int2(dx, dy), int2(0, 0), int2(width - 1, height - 1));  // BOIL: was p + ...
             float4 o = nd_in[q];
             bool o_bg = o.w > BG_DEPTH;
 
@@ -41,5 +81,5 @@ void outline(uint3 tid: SV_DispatchThreadID) {
                                  smoothstep(normal_thresh, normal_thresh * 1.5, nd)));
         }
     }
-    out_image[p] = float4(lerp(color_in[p].rgb, line_color, edge), 1.0);
+    out_image[p] = float4(lerp(color_in[p].rgb, line_color, edge), 1.0);  // shading stays put; only lines move
 }

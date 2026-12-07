@@ -9,7 +9,8 @@ import statistics
 import numpy as np
 import image
 from PIL import Image
-import os
+import os   
+import video                                                                    # video
 
 
 def interpolate_transformation(transform_keyframes, t):
@@ -514,10 +515,9 @@ def proj(args):
                 'out_image': final_image,
                 'width': width,
                 'height': height,
-                'depth_thresh': 0.05,
-                'normal_thresh': 0.4,
-                'line_color': spy.float3(0.0, 0.0, 0.0),
-                'radius': 2,
+                'depth_thresh': 0.06,
+                'normal_thresh': 0.8,
+                'radius': 1,
                 'line_color': INK
             },
         )
@@ -533,6 +533,10 @@ def proj(args):
             render_frame(command_encoder, vars['time'])
 
         app.run(vars, render, update)
+    elif video.is_video_path(args.output):                                              #video
+        video.save_video(args.output, slang_device, render_frame, final_image,          #
+                         duration=scene.duration, fps=args.fps, seconds=args.seconds)   #
+
     else:
         t = args.time % scene.duration if hasattr(args, 'time') else 0.0
         command_encoder = slang_device.create_command_encoder()

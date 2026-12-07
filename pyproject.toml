@@ -10,5 +10,7 @@ dependencies = [
     "scipy",
     "pillow",
     "matplotlib",
-    "trimesh"
+    "trimesh",
+    "imageio>=2.38.2",
+    "imageio-ffmpeg>=0.8.2",
 ]
