@@ -32,10 +32,8 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     float4 world_position = mul(model_matrix, float4(position, 1.0));
 
     output.position = mul(MVP, float4(position, 1.0));
-
     output.world_position = world_position.xyz;
     output.world_normal = mul(normal_matrix, normal);
-
     output.uv = uv;
 
     return output;
@@ -47,12 +45,10 @@ float4 fragment_main(VertexOutput input) : SV_Target {
     float3 Kd = Kd_texture.Sample(Kd_sampler, input.uv).rgb;
 
     float3 n = normalize(input.world_normal);
-
     float3 l = normalize(light_dir);
     float3 v = normalize(camera_position - input.world_position);
 
     float3 ambient = 0.2 * Kd;
-
     float ndotl = max(0.0, dot(n, l));
     float3 diffuse = Kd * light_color * ndotl;
 

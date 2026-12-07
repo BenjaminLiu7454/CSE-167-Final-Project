@@ -274,6 +274,7 @@ def proj(args):
     TAM_LAYERS = 6          # tone_0.png ... tone_5.png from tam_generator.py
     TAM_MIPS = 3            # 256, 128, 64
     TAM_DIR = 'hw2/tam'     # wherever you put the tone PNGs
+    INK = spy.float3(0.0, 0.0, 0.0)
 
     tam = slang_device.create_texture(
         type=spy.TextureType.texture_2d_array,
@@ -478,7 +479,7 @@ def proj(args):
             cursor.find_field("tam").write(tam)
             cursor.find_field("tam_sampler").write(tam_sampler)
             cursor.find_field("hatch_scale").write(6.0)
-
+            cursor.find_field("ink_color").write(INK)
             render_pass.set_render_state(gpu_mesh['render_state'])
             render_pass.draw_indexed(spy.DrawArguments({
                 "vertex_count": 3 * len(mesh.faces),
@@ -502,7 +503,8 @@ def proj(args):
                 'depth_thresh': 0.05,
                 'normal_thresh': 0.4,
                 'line_color': spy.float3(0.0, 0.0, 0.0),
-                'radius': 1,
+                'radius': 2,
+                'line_color': INK
             },
         )
 
