@@ -6,24 +6,19 @@ uniform float depth_thresh, normal_thresh;
 uniform float3 line_color;
 uniform int radius;         //thicker outline
 
-// ---- BOIL: hand-drawn "boiling" lines ----
-uniform int boil_frame;     // changes a few times per second (floor(t * boil_fps)); same value = same wobble
-uniform float boil_amount;  // how far lines wander, in pixels (0 = off)
-uniform float boil_scale;   // size of one wiggle along the line, in pixels
+                                                                                // BOIL: hand-drawn "boiling" lines 
+uniform int boil_frame;                                                         // changes a few times per second (floor(t * boil_fps)); same value = same wobble
+uniform float boil_amount;                                                      // how far lines wander, in pixels (0 = off)
+uniform float boil_scale;                                                       // size of one wiggle along the line, in pixels
 
-// Integer hash -> [0, 1]. Same inputs always give the same value, so a
-// given boil_frame always produces the same drawing (no flicker within it).
-float hash(int2 c, int seed) {
-    uint h = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u ^ uint(seed) * 83492791u;
+float hash(int2 c, int seed) {                                                  // Integer hash -> [0, 1]. Same inputs always give the same value, so a
+    uint h = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u ^ uint(seed) * 83492791u;    // given boil_frame always produces the same drawing (no flicker within it).
     h = (h ^ (h >> 13u)) * 1274126177u;
     h ^= h >> 16u;
     return float(h & 0xffffu) / 65535.0;
 }
-
-// Smooth 2D value noise: random values on a grid, blended smoothly between
-// grid points, so nearby pixels get similar offsets and lines stay connected.
-float value_noise(float2 x, int seed) {
-    int2 i = int2(floor(x));
+float value_noise(float2 x, int seed) {                                         // Smooth 2D value noise: random values on a grid, blended smoothly between
+    int2 i = int2(floor(x));                                                    // grid points, so nearby pixels get similar offsets and lines stay connected.
     float2 f = frac(x);
     f = f * f * (3.0 - 2.0 * f);
     float a = hash(i, seed);
@@ -33,13 +28,11 @@ float value_noise(float2 x, int seed) {
     return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
 }
 
-// Per-pixel displacement in pixels, in [-boil_amount, boil_amount].
-int2 boil_offset(int2 p) {
+int2 boil_offset(int2 p) {                                                      // Per-pixel displacement in pixels, in [-boil_amount, boil_amount].
     float2 x = float2(p) / max(boil_scale, 1.0);
     float2 n = float2(value_noise(x, boil_frame * 2), value_noise(x, boil_frame * 2 + 1));
     return int2(round((n * 2.0 - 1.0) * boil_amount));
 }
-// ---- end BOIL ----
 
 // normal_image is cleared to (0,0,0, 1e6), so any pixel this far away is
 // empty background (no surface was drawn there).

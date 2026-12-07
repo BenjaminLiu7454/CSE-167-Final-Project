@@ -101,15 +101,20 @@ FragOut fragment_main(VertexOutput input) {
         coverage = tam_coverage(input.uv * hatch_scale, tone);
     }
 
-     float3 paper_color = float3(1.0, 1.0, 1.0);                                 // color floats are from 0-1 not 0-255 and must include float3
-     float3 ink_color   = float3(0.05, 0.05, 0.08); 
-    // float3 paper_color = float3(1.0, 1.0, 1.0);                               //red n black scheme                               
-    // float3 ink_color   = float3(0.05, 0.05, 0.08);
+    float3 paper_color = float3(1.0, 1.0, 1.0);                                 // color floats are from 0-1 not 0-255 and must include float3
+    float3 ink_color   = float3(0.05, 0.05, 0.08); 
+    //paper_color = float3(0.0, 0.0, 0.0);                                      //red n black scheme                               
+    //ink_color   = float3(1.05, 0.00, 0.0);
+
+    float3 flat_face = cross(ddx(input.world_position), ddy(input.world_position));
+    float3 flatn = normalize(flat_face);
+
 
     float3 color = lerp(paper_color, ink_color, coverage);                      // linearally interpolates paper color, ink, coverage 
     FragOut o;                                                                  // store all values in the output o
         o.color = float4(pow(color, 2.2), 1.0);
-        o.normal_depth = float4(n, length(camera_position - input.world_position));
+        //o.normal_depth = float4(n, length(camera_position - input.world_position));
+        o.normal_depth = float4(flatn, length(camera_position - input.world_position)); // using flat face normals for face depth instead of smooth
         
     return o;
 }

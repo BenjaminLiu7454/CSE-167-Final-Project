@@ -488,7 +488,7 @@ def proj(args):
             cursor.find_field("Kd_texture").write(Kd_texture)
             cursor.find_field("tam").write(tam)
             cursor.find_field("tam_sampler").write(tam_sampler)
-            cursor.find_field("hatch_scale").write(6.0)
+            cursor.find_field("hatch_scale").write(9.0)
             cursor.find_field("ink_color").write(INK)
             cursor.find_field("use_triplanar").write(gpu_mesh['use_triplanar']) # TRIMAP 
             cursor.find_field("obj_min").write(spy.float3(gpu_mesh['obj_min'])) #
@@ -516,9 +516,12 @@ def proj(args):
                 'width': width,
                 'height': height,
                 'depth_thresh': 0.06,
-                'normal_thresh': 0.8,
-                'radius': 1,
-                'line_color': INK
+                'normal_thresh': 0.6,
+                'radius': 2,
+                'line_color': INK,
+                'boil_frame': int(t * 8),                                       # BOIL: redraw the lines 8 times per second
+                'boil_amount': 1.5,                                             # BOIL: max wobble in pixels (0 = off)
+                'boil_scale': 24.0,                                             # BOIL: length of one wiggle along the line, in pixels
             },
         )
 
