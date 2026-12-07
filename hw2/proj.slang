@@ -89,6 +89,7 @@ FragOut fragment_main(VertexOutput input) {
     float brightness = saturate(ambient + 0.8 * ndotl * light_lum + specular);  // brightness, ambient +  diffuse
 
     float tone = 1.0 - brightness;                                              // flips brightness --> dark since TAM is ordered by how much "ink" there is
+    tone = pow(saturate(1.0 - brightness), 0.7);                                // NEW push more of the surface into mid tones
     float coverage;                             
     if (use_triplanar != 0) {                                                   // TRIMAP the triplanar mapping itself 
         float3 p = (input.obj_position - obj_min) / obj_extent * hatch_scale;   // get obj position
@@ -109,7 +110,7 @@ FragOut fragment_main(VertexOutput input) {
     float3 flat_face = cross(ddx(input.world_position), ddy(input.world_position));
     float3 flatn = normalize(flat_face);
 
-
+    coverage = smoothstep(0.1, 0.55, coverage);                                 // NEW smoothtep so grey becomes either solid ink or nothing
     float3 color = lerp(paper_color, ink_color, coverage);                      // linearally interpolates paper color, ink, coverage 
     FragOut o;                                                                  // store all values in the output o
         o.color = float4(pow(color, 2.2), 1.0);
