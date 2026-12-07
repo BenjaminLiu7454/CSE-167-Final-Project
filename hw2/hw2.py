@@ -323,19 +323,28 @@ def proj(args):
         )
 
         render_state = spy.RenderState({
-            'viewports': [spy.Viewport.from_size(width, height)],
-            'scissor_rects': [spy.ScissorRect.from_size(width, height)],
-            'index_buffer': spy.BufferOffsetPair(indices),
-            'index_format': spy.IndexFormat.uint32,
-        })
+                    'viewports': [spy.Viewport.from_size(width, height)],
+                    'scissor_rects': [spy.ScissorRect.from_size(width, height)],
+                    'index_buffer': spy.BufferOffsetPair(indices),
+                    'index_format': spy.IndexFormat.uint32,
+                })
+
+        uv = mesh.vertex_uvs                                                    # TRIMAP compute per-mesh values in uplaod loop
+        use_triplanar = not (len(uv) and np.ptp(uv, axis=0).max() > 1e-6)
+        obj_min = mesh.vertices.min(axis=0)
+        obj_extent = float((mesh.vertices.max(axis=0) - obj_min).max())
 
         gpu_meshes.append({
             'vertices': vertices,
             'indices': indices,
             'vertex_normals': vertex_normals,
             'vertex_uvs': vertex_uvs,
-            'render_state': render_state
+            'render_state': render_state,
+            'use_triplanar': int(use_triplanar),                                # TRIMAP
+            'obj_min': obj_min,
+            'obj_extent': obj_extent,
         })
+
 
     color_image = slang_device.create_texture(
         width=width,
@@ -480,12 +489,17 @@ def proj(args):
             cursor.find_field("tam_sampler").write(tam_sampler)
             cursor.find_field("hatch_scale").write(6.0)
             cursor.find_field("ink_color").write(INK)
+            cursor.find_field("use_triplanar").write(gpu_mesh['use_triplanar']) # TRIMAP 
+            cursor.find_field("obj_min").write(spy.float3(gpu_mesh['obj_min'])) #
+            cursor.find_field("obj_extent").write(gpu_mesh['obj_extent'])       #
+            cursor.find_field("triplanar_sharpness").write(6.0)                 #
             render_pass.set_render_state(gpu_mesh['render_state'])
             render_pass.draw_indexed(spy.DrawArguments({
                 "vertex_count": 3 * len(mesh.faces),
                 "instance_count": 1,
                 "start_index_location": 0,
             }))
+
 
         render_pass.end()
 

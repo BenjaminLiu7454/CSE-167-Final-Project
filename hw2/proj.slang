@@ -18,12 +18,19 @@ Texture2DArray<float> tam;                                                      
 SamplerState tam_sampler;                                                       // wrap addressing + trilinear filtering
 uniform float hatch_scale;                                                      // how many times the hatch tile repeats over uv
 static const int TAM_LAYERS = 6;                                                //
+                                                                                // TRIPLANAR MAPPING:
+uniform int use_triplanar;                                                      // 1 for meshes without UVs
+uniform float3 obj_min;                                                         // bounding box min (object space)
+uniform float obj_extent;                                                       // bounding box longest side
+uniform float triplanar_sharpness;                                              // ~6: higher = narrower blend zones
 
 struct VertexOutput {
     float4 position : SV_Position;
     float3 world_position : TEXCOORD0;
     float3 world_normal : TEXCOORD1;
     float2 uv : TEXCOORD2;
+    float3 obj_position : TEXCOORD3;                                            // TRIMAP
+    float3 obj_normal : TEXCOORD4;                                              // TRIMAP
 };
 
 [shader("vertex")]
@@ -39,8 +46,9 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     output.position = mul(MVP, float4(position, 1.0));
     output.world_position = world_position.xyz;
     output.world_normal = mul(normal_matrix, normal);
-    output.uv = uv;
-
+    output.uv = uv;                                                             
+    output.obj_position = position;                                             // TRIMAP raw (object space) pos
+    output.obj_normal = normal;                                                 // TRIMAP normal
     return output;
 }
                                                                                 // Ink coverage for a tone in [0,1] (0 = white, 1 = darkest), blending
@@ -81,11 +89,21 @@ FragOut fragment_main(VertexOutput input) {
     float brightness = saturate(ambient + 0.8 * ndotl * light_lum + specular);  // brightness, ambient +  diffuse
 
     float tone = 1.0 - brightness;                                              // flips brightness --> dark since TAM is ordered by how much "ink" there is
-    float coverage = tam_coverage(input.uv * hatch_scale, tone);                // uses tone to blend two closest TAM layers to create coverage (0 = no ink, 1 = darkest)
+    float coverage;                             
+    if (use_triplanar != 0) {                                                   // TRIMAP the triplanar mapping itself 
+        float3 p = (input.obj_position - obj_min) / obj_extent * hatch_scale;   // get obj position
+        float3 w = pow(abs(normalize(input.obj_normal)), triplanar_sharpness);  // normalize
+        w /= (w.x + w.y + w.z);
+        coverage = w.x * tam_coverage(p.zy, tone)                               // surfaces facing ±x
+                   + w.y * tam_coverage(p.xz, tone)                             // surfaces facing ±y
+                   + w.z * tam_coverage(p.xy, tone);                            // surfaces facing ±z
+    } else {
+        coverage = tam_coverage(input.uv * hatch_scale, tone);
+    }
 
     float3 paper_color = float3(1.0, 1.0, 1.0);                                 // color floats are from 0-1 not 0-255 and must include float3
     float3 ink_color   = float3(0.05, 0.05, 0.08);                              
-
+    
     float3 color = lerp(paper_color, ink_color, coverage);                      // linearally interpolates paper color, ink, coverage 
     FragOut o;                                                                  // store all values in the output o
         o.color = float4(pow(color, 2.2), 1.0);
