@@ -568,6 +568,40 @@
           ]
         }
       ]
+    },
+    {
+      "filename": "models/brutalist/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 20.0,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [1.12, 1.12, 1.12]
+        },
+        {
+          "translate": [2.94, -0.05, -65.008]
+        }
+      ]
+    },
+    {
+      "filename": "models/angel/angel.ply",
+      "mapping": "triplanar",
+      "hatch_scale": 4.3,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [1.5, 1.8, 1.5]
+        },
+        {
+          "translate": [4.7, 0.015, -43.0]
+        }
+      ]
     }
   ]
 }

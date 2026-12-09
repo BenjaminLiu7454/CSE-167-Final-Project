@@ -53,6 +53,18 @@ All of these models now live in scenes/hw2/hallway_scene/models/.
   License: Sketchfab Standard (https://sketchfab.com/licenses)
   Folder: hallway_scene/models/street/
 
+"Brutalist Building" by abhayexe
+  https://sketchfab.com/3d-models/brutalist-building-3c35d6bca3004e89959936c8b50bd0af
+  Author: https://sketchfab.com/abhayexe
+  License: Sketchfab Standard (https://sketchfab.com/licenses)
+  Folder: hallway_scene/models/brutalist/ (also brutalist_building/ for brutalist_scene.json)
+
+"Angel" by SebastianSosnowski
+  https://sketchfab.com/3d-models/angel-c290e37480d74a82a4e4dfb66235b25d
+  Author: https://sketchfab.com/SebastianSosnowski
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  File: hallway_scene/models/angel/angel.ply (converted from scenes/hw2/angel/scene.gltf)
+
 Stanford Dragon
   Stanford 3D Scanning Repository, Stanford University Computer Graphics Laboratory
   http://graphics.stanford.edu/data/3Dscanrep/
@@ -77,12 +89,6 @@ Other scenes and models
   Author: https://sketchfab.com/jimbogies
   License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Folder: building_hallway (1)/
-
-"Brutalist Building" by abhayexe
-  https://sketchfab.com/3d-models/brutalist-building-3c35d6bca3004e89959936c8b50bd0af
-  Author: https://sketchfab.com/abhayexe
-  License: Sketchfab Standard (https://sketchfab.com/licenses)
-  Folder: brutalist_building/
 
 "Meat" by Coffeek
   https://skfb.ly/o6rJu
