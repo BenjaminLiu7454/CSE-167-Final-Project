@@ -78,20 +78,16 @@ def create_Kd_texture(slang_device, material, scene_dir):
 
 
 def simplify_mesh(vertices, faces, vertex_attributes, target_ratio=0.5):
-    """
-    Simplify a triangle mesh using vertex clustering.
-
-    Args:
-        vertices: (N, 3) vertex positions.
-        faces: (M, 3) triangle indices.
-        vertex_attributes: (N, D) vertex attributes.
-        target_ratio: Approximate fraction of vertices to retain.
-
-    Returns:
-        simplified_vertices
-        simplified_faces
-        simplified_attributes
-    """
+    #Simplify a triangle mesh using vertex clustering
+    # Takes in:
+       # vertices: (N, 3) vertex positions.
+       # faces: (M, 3) triangle indices.
+       # vertex_attributes: (N, D) vertex attributes.
+       # target_ratio: Approximate fraction of vertices to retain.
+   # Returns:
+       # simplified_vertices
+       # simplified_faces
+       # simplified_attributes
 
     vertices = np.asarray(vertices, dtype=np.float32)
     faces = np.asarray(faces, dtype=np.int64)
@@ -99,91 +95,77 @@ def simplify_mesh(vertices, faces, vertex_attributes, target_ratio=0.5):
     # Support arbitrary vertex attributes.
     vertex_attributes = np.asarray(vertex_attributes, dtype=np.float32)
 
-    if len(vertices) == 0 or len(faces) == 0:
-        return (
-            vertices.copy(),
-            faces.astype(np.uint32),
-            vertex_attributes.copy()
-        )
+    if len(vertices) == 0 or len(faces) == 0: return (vertices.copy(), faces.astype(np.uint32), vertex_attributes.copy())
 
     if not (0.0 < target_ratio <= 1.0):
         raise ValueError("target_ratio must be between 0 and 1")
 
     # Return original if the ratio is 1
     if target_ratio == 1.0:
-        return (
-            vertices.copy(),
-            faces.astype(np.uint32),
-            vertex_attributes.copy()
-        )
+        return (vertices.copy(), faces.astype(np.uint32), vertex_attributes.copy())
 
-    # Validate generic attributes.
+
     if vertex_attributes.shape[0] != vertices.shape[0]:
         raise ValueError("Each vertex must have corresponding attributes")
 
-    # 1. Calculate the mesh bounding box.
+    # Calculate the mesh bounding box.
     bbox_min = vertices.min(axis=0)
     bbox_max = vertices.max(axis=0)
     bbox_size = bbox_max - bbox_min
 
+    # Longest B box side
     max_extent = float(np.max(bbox_size))
 
+    # If bounding box is arbitrary
     if max_extent < 1e-8:
-        return (
-            vertices[:1].copy(),
-            np.empty((0, 3), dtype=np.uint32),
-            vertex_attributes[:1].copy()
-        )
+        return (vertices[:1].copy(), np.empty((0, 3), dtype=np.uint32), vertex_attributes[:1].copy())
 
-    # 2. Estimate the grid resolution.
+    # Estimate the grid resolution (numVertices*target).
     target_vertices = max(1, int(len(vertices) * target_ratio))
 
-    # Cube root to turn 3d object into grid
+    # Cube root to turn 3d object into grid. Target vertices = how many vertices to keep.
+    # Cube root finds how many cells per axis on a grid.
     resolution = max(1, int(round(target_vertices ** (1.0 / 3.0))))
 
+    # Makes each cell a cube rather than stretched
     cell_size = max_extent / resolution
 
-    # 3. Calculate grid coordinates.
+    # Calculate grid coordinates
+    # Shift vertex so that origin is the bbox corner and divide by cell size
     grid_coords = np.floor((vertices - bbox_min) / cell_size).astype(np.int64)
 
-    # 4. Assign every vertex a grid-cell ID.
+    # Assign every vertex to a unique grid cell.
     _, vertex_to_cell = np.unique(grid_coords,axis=0,return_inverse=True)
 
+    # Number of occupied cells
     num_cells = int(vertex_to_cell.max()) + 1
+
+    # How many verticies in the cluster
     counts = np.bincount(vertex_to_cell, minlength=num_cells)
 
-    # 5. Average vertex positions and attributes.
-    simplified_vertices = np.zeros(
-        (num_cells, 3), dtype=np.float32
-    )
+    # Average vertex positions and attributes. Initialize array
+    simplified_vertices = np.zeros((num_cells, 3), dtype=np.float32)
 
-    # Attribute dimension is now flexible.
+    # Initialize attributes array
     simplified_attributes = np.zeros((num_cells, vertex_attributes.shape[1]), dtype=np.float32)
 
+    # Average each coordinate of the vertices weighted with each vertex Coordianates
     for axis in range(3):
-        simplified_vertices[:, axis] = (
-            np.bincount(
-                vertex_to_cell,
-                weights=vertices[:, axis],
-                minlength=num_cells
-            ) / counts
-        )
+        simplified_vertices[:, axis] = (np.bincount(vertex_to_cell, weights=vertices[:, axis], minlength=num_cells) / counts)
 
     # Average every attribute channel.
     for axis in range(vertex_attributes.shape[1]):
-        simplified_attributes[:, axis] = (
-            np.bincount(vertex_to_cell, weights=vertex_attributes[:, axis], minlength=num_cells) / counts
-        )
+        simplified_attributes[:, axis] = (np.bincount(vertex_to_cell, weights=vertex_attributes[:, axis], minlength=num_cells) / counts)
 
-    # 6. Remap triangle indices.
+    # Remap triangle indices
     simplified_faces = vertex_to_cell[faces]
 
-    # 7. Remove triangles with repeated vertex indices.
+    # Remove triangles with repeated vertex indices.
     non_degenerate = ((simplified_faces[:, 0] != simplified_faces[:, 1]) & (simplified_faces[:, 1] != simplified_faces[:, 2]) & (simplified_faces[:, 2] != simplified_faces[:, 0]))
 
     simplified_faces = simplified_faces[non_degenerate]
 
-    # 8. Remove triangles with approximately zero area.
+    # Remove triangles with approximately zero area. ie slivers
     if len(simplified_faces) > 0:
         p0 = simplified_vertices[simplified_faces[:, 0]]
         p1 = simplified_vertices[simplified_faces[:, 1]]
@@ -195,28 +177,21 @@ def simplify_mesh(vertices, faces, vertex_attributes, target_ratio=0.5):
         valid_area = area_squared > 1e-16
         simplified_faces = simplified_faces[valid_area]
 
-    # 9. Remove vertices no longer referenced by triangles.
+    # Remove vertices no longer referenced by triangles.
     if len(simplified_faces) > 0:
-        used_vertices, inverse_indices = np.unique(
-            simplified_faces,
-            return_inverse=True
-        )
+        used_vertices, inverse_indices = np.unique(simplified_faces, return_inverse=True)
 
         simplified_vertices = simplified_vertices[used_vertices]
         simplified_attributes = simplified_attributes[used_vertices]
 
+        # Remove any orphaned vertices
         simplified_faces = inverse_indices.reshape(-1, 3)
 
     else:
-        simplified_vertices = np.empty(
-            (0, 3), dtype=np.float32
-        )
-        simplified_attributes = np.empty(
-            (0, vertex_attributes.shape[1]), dtype=np.float32
-        )
+        simplified_vertices = np.empty((0, 3), dtype=np.float32)
+        simplified_attributes = np.empty((0, vertex_attributes.shape[1]), dtype=np.float32)
         simplified_faces = np.empty((0, 3), dtype=np.int64)
 
-    # UPDATED: Return generic attributes.
     return (
         np.ascontiguousarray(simplified_vertices, dtype=np.float32),
         np.ascontiguousarray(simplified_faces, dtype=np.uint32),
@@ -293,12 +268,7 @@ def hw2_7(args):
             else:
 
                 # Simplify positions and attributes together
-                lod_vertices, lod_faces, lod_attributes = simplify_mesh(
-                    mesh.vertices,
-                    mesh.faces,
-                    vertex_attributes,
-                    target_ratio=ratio
-                )
+                lod_vertices, lod_faces, lod_attributes = simplify_mesh(mesh.vertices, mesh.faces, vertex_attributes, target_ratio=ratio)
 
                 # Fallback if simplification removes every triangle.
                 if len(lod_faces) == 0:
@@ -311,31 +281,18 @@ def hw2_7(args):
             lod_uvs = lod_attributes[:, 3:5]
 
             # Upload vertices.
-            vertices = buffer.structured_typed_buffer_from_numpy(
-                slang_device, lod_vertices, 'float3'
-            )
+            vertices = buffer.structured_typed_buffer_from_numpy(slang_device, lod_vertices, 'float3')
 
             # Upload normals.
-            vertex_normals = buffer.structured_typed_buffer_from_numpy(
-                slang_device, lod_normals, 'float3'
-            )
+            vertex_normals = buffer.structured_typed_buffer_from_numpy(slang_device, lod_normals, 'float3')
 
             # Upload UVs.
-            vertex_uvs = buffer.structured_typed_buffer_from_numpy(
-                slang_device, lod_uvs, 'float2'
-            )
+            vertex_uvs = buffer.structured_typed_buffer_from_numpy(slang_device, lod_uvs, 'float2')
 
             # Create index buffer.
-            indices_host = np.ascontiguousarray(
-                lod_faces.reshape(-1),
-                dtype=np.uint32
-            )
+            indices_host = np.ascontiguousarray(lod_faces.reshape(-1), dtype=np.uint32)
 
-            indices = slang_device.create_buffer(
-                size=indices_host.nbytes,
-                usage=spy.BufferUsage.index_buffer,
-                data=indices_host
-            )
+            indices = slang_device.create_buffer(size=indices_host.nbytes, usage=spy.BufferUsage.index_buffer, data=indices_host)
 
             # Create render state.
             render_state = spy.RenderState({
@@ -481,7 +438,7 @@ def hw2_7(args):
 
             # SELECT LOD FOR THIS MESH
 
-            selected_lod = "select_lod(model_matrix, camera_position)"
+            selected_lod = select_lod(model_matrix, camera_position)
 
             # Get the selected GPU mesh.
             gpu_mesh = lod_meshes[selected_lod]
