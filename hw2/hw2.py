@@ -740,9 +740,7 @@ def proj(args):
                 'num_faces': len(lod_faces)
             }
 
-        # ========================================================
-        # ORIGINAL TRIPLANAR INFORMATION
-        # ========================================================
+        # TRIPLANAR INFORMATION
 
         uv = mesh.vertex_uvs
 
@@ -764,9 +762,7 @@ def proj(args):
             'obj_extent': obj_extent
         })
 
-    # ============================================================
     # RENDER TARGETS
-    # ============================================================
 
     color_image = slang_device.create_texture(
         width=width,
@@ -811,9 +807,7 @@ def proj(args):
     depth_view = depth_image.create_view()
     normal_view = normal_image.create_view()
 
-    # ============================================================
     # RENDER PIPELINE
-    # ============================================================
 
     pipeline = slang_device.create_render_pipeline(
         program=program,
@@ -875,9 +869,7 @@ def proj(args):
         }),
     })
 
-    # ============================================================
     # CAMERA PROJECTION
-    # ============================================================
 
     clip_projection = np.array([
         [1 / (camera.s * a), 0, 0, 0],
@@ -886,9 +878,7 @@ def proj(args):
         [0, 0, -1, 0],
     ], dtype=np.float32)
 
-    # ============================================================
     # MATERIAL TEXTURES
-    # ============================================================
 
     Kd_textures = [
         create_Kd_texture(
@@ -901,9 +891,7 @@ def proj(args):
 
     Kd_sampler = slang_device.create_sampler()
 
-    # ============================================================
     # RENDER FRAME WITH LOD SELECTION
-    # ============================================================
 
     def render_frame(command_encoder, t):
 
@@ -946,30 +934,19 @@ def proj(args):
             else:
                 model_matrix = mesh.model_matrix
 
-            # ====================================================
-            # SELECT LOD
-            # ====================================================
+            # Select LOD
 
-            selected_lod = select_lod(
-                model_matrix,
-                camera_position
-            )
+            selected_lod = select_lod(model_matrix,camera_position)
 
             lod_data = gpu_mesh['lods'][selected_lod]
 
-            # ====================================================
             # TRANSFORM MATRICES
-            # ====================================================
 
             normal_matrix = np.linalg.inv(model_matrix[:3, :3]).T
 
             normal_matrix = np.asarray(normal_matrix,dtype=np.float32)
 
             MVP = clip_projection @ view_matrix @ model_matrix
-
-            # ====================================================
-            # SHADER BINDINGS
-            # ====================================================
 
             root = render_pass.bind_pipeline(pipeline)
             cursor = spy.ShaderCursor(root)
