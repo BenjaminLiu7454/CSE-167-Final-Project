@@ -1,0 +1,573 @@
+{
+  "duration": 19.2,
+  "camera": {
+    "resolution": [1280, 720],
+    "s": 0.6,
+    "z_near": 0.02,
+    "transform_keyframes": [
+      {
+        "time": 0.0,
+        "transform": [
+          {
+            "lookat": {
+              "position": [7.84, 0.448, -0.664],
+              "target": [-0.56, 0.406, -0.664],
+              "up": [0, 1, 0]
+            }
+          }
+        ]
+      },
+      {
+        "time": 12.5,
+        "transform": [
+          {
+            "lookat": {
+              "position": [0.83, 0.448, -0.664],
+              "target": [-0.56, 0.406, -0.664],
+              "up": [0, 1, 0]
+            }
+          }
+        ]
+      },
+      {
+        "time": 12.501,
+        "transform": [
+          {
+            "lookat": {
+              "position": [3.5, 0.42, -37.27],
+              "target": [3.5, 0.495, -46.0],
+              "up": [0, 1, 0]
+            }
+          }
+        ]
+      },
+      {
+        "time": 19.16,
+        "transform": [
+          {
+            "lookat": {
+              "position": [3.5, 0.42, -41.0],
+              "target": [3.5, 0.495, -46.0],
+              "up": [0, 1, 0]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "background": [0, 0.0, 0.0],
+  "light": {
+    "light_dir": [0.45, 0.75, 0.5],
+    "light_color": [1, 1, 1]
+  },
+  "objects": [
+    {
+      "filename": "models/hallway/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 40.0,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.28, 0.28, 0.28]
+        }
+      ]
+    },
+    {
+      "filename": "door_cover.obj",
+      "flat_color": [0, 0, 0],
+      "transform": [
+        {
+          "scale": [0.28, 0.28, 0.28]
+        }
+      ]
+    },
+    {
+      "filename": "models/wooden_table/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 1.1,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.28, 0.28, 0.28]
+        },
+        {
+          "translate": [5.6, 0.0104, -1.183]
+        }
+      ]
+    },
+    {
+      "filename": "models/round_table/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 1.2,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.0637, 0.0637, 0.0637]
+        },
+        {
+          "translate": [4.48, 0.0158, -0.296]
+        }
+      ]
+    },
+    {
+      "filename": "models/table_lamp/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 0.55,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.0028, 0.0028, 0.0028]
+        },
+        {
+          "translate": [5.522, 0.244, -1.117]
+        }
+      ]
+    },
+    {
+      "filename": "models/dragon/dragon_small.ply",
+      "mapping": "triplanar",
+      "hatch_scale": 0.4,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.0529, 0.0529, 0.0529]
+        },
+        {
+          "translate": [5.662, 0.2422, -1.117]
+        }
+      ]
+    },
+    {
+      "filename": "models/floor_lamp/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 2.2,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.0028, 0.0028, 0.0028]
+        },
+        {
+          "translate": [4.76, 0.5607, -0.224]
+        }
+      ]
+    },
+    {
+      "filename": "models/grandfather_clock/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 2.5,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.28, 0.28, 0.28]
+        },
+        {
+          "translate": [4.48, 0.0104, -1.13]
+        }
+      ]
+    },
+    {
+      "filename": "models/street/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 56.0,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.5, 0.5, 0.5]
+        },
+        {
+          "translate": [5.0, 0.12, -40.0]
+        }
+      ]
+    },
+    {
+      "filename": "door_reveal.obj",
+      "flat_color": [0, 0, 0],
+      "transform": [
+        {
+          "scale": [0.0119, 0.0119, 0.0119]
+        },
+        {
+          "translate": [3.5, 0.42, -37.32]
+        }
+      ],
+      "transform_keyframes": [
+        {
+          "time": 12.501,
+          "transform": [
+            {
+              "scale": [0.0119, 0.0119, 0.0119]
+            },
+            {
+              "translate": [3.5, 0.42, -37.32]
+            }
+          ]
+        },
+        {
+          "time": 12.601,
+          "transform": [
+            {
+              "scale": [0.01232, 0.01232, 0.01232]
+            },
+            {
+              "translate": [3.5, 0.42, -37.376]
+            }
+          ]
+        },
+        {
+          "time": 12.701,
+          "transform": [
+            {
+              "scale": [0.01276, 0.01276, 0.01276]
+            },
+            {
+              "translate": [3.5, 0.42, -37.432]
+            }
+          ]
+        },
+        {
+          "time": 12.801,
+          "transform": [
+            {
+              "scale": [0.01323, 0.01323, 0.01323]
+            },
+            {
+              "translate": [3.5, 0.42, -37.488]
+            }
+          ]
+        },
+        {
+          "time": 12.901,
+          "transform": [
+            {
+              "scale": [0.01374, 0.01374, 0.01374]
+            },
+            {
+              "translate": [3.5, 0.42, -37.5441]
+            }
+          ]
+        },
+        {
+          "time": 13.001,
+          "transform": [
+            {
+              "scale": [0.01429, 0.01429, 0.01429]
+            },
+            {
+              "translate": [3.5, 0.42, -37.6001]
+            }
+          ]
+        },
+        {
+          "time": 13.101,
+          "transform": [
+            {
+              "scale": [0.01488, 0.01488, 0.01488]
+            },
+            {
+              "translate": [3.5, 0.42, -37.6561]
+            }
+          ]
+        },
+        {
+          "time": 13.201,
+          "transform": [
+            {
+              "scale": [0.01553, 0.01553, 0.01553]
+            },
+            {
+              "translate": [3.5, 0.42, -37.7121]
+            }
+          ]
+        },
+        {
+          "time": 13.301,
+          "transform": [
+            {
+              "scale": [0.01623, 0.01623, 0.01623]
+            },
+            {
+              "translate": [3.5, 0.42, -37.7681]
+            }
+          ]
+        },
+        {
+          "time": 13.401,
+          "transform": [
+            {
+              "scale": [0.01701, 0.01701, 0.01701]
+            },
+            {
+              "translate": [3.5, 0.42, -37.8241]
+            }
+          ]
+        },
+        {
+          "time": 13.501,
+          "transform": [
+            {
+              "scale": [0.01786, 0.01786, 0.01786]
+            },
+            {
+              "translate": [3.5, 0.42, -37.8801]
+            }
+          ]
+        },
+        {
+          "time": 13.601,
+          "transform": [
+            {
+              "scale": [0.0188, 0.0188, 0.0188]
+            },
+            {
+              "translate": [3.5, 0.42, -37.9362]
+            }
+          ]
+        },
+        {
+          "time": 13.701,
+          "transform": [
+            {
+              "scale": [0.01984, 0.01984, 0.01984]
+            },
+            {
+              "translate": [3.5, 0.42, -37.9922]
+            }
+          ]
+        },
+        {
+          "time": 13.801,
+          "transform": [
+            {
+              "scale": [0.02101, 0.02101, 0.02101]
+            },
+            {
+              "translate": [3.5, 0.42, -38.0482]
+            }
+          ]
+        },
+        {
+          "time": 13.901,
+          "transform": [
+            {
+              "scale": [0.02232, 0.02232, 0.02232]
+            },
+            {
+              "translate": [3.5, 0.42, -38.1042]
+            }
+          ]
+        },
+        {
+          "time": 14.001,
+          "transform": [
+            {
+              "scale": [0.02381, 0.02381, 0.02381]
+            },
+            {
+              "translate": [3.5, 0.42, -38.1602]
+            }
+          ]
+        },
+        {
+          "time": 14.101,
+          "transform": [
+            {
+              "scale": [0.02551, 0.02551, 0.02551]
+            },
+            {
+              "translate": [3.5, 0.42, -38.2162]
+            }
+          ]
+        },
+        {
+          "time": 14.201,
+          "transform": [
+            {
+              "scale": [0.02747, 0.02747, 0.02747]
+            },
+            {
+              "translate": [3.5, 0.42, -38.2722]
+            }
+          ]
+        },
+        {
+          "time": 14.301,
+          "transform": [
+            {
+              "scale": [0.02976, 0.02976, 0.02976]
+            },
+            {
+              "translate": [3.5, 0.42, -38.3283]
+            }
+          ]
+        },
+        {
+          "time": 14.401,
+          "transform": [
+            {
+              "scale": [0.03247, 0.03247, 0.03247]
+            },
+            {
+              "translate": [3.5, 0.42, -38.3843]
+            }
+          ]
+        },
+        {
+          "time": 14.501,
+          "transform": [
+            {
+              "scale": [0.03571, 0.03571, 0.03571]
+            },
+            {
+              "translate": [3.5, 0.42, -38.4403]
+            }
+          ]
+        },
+        {
+          "time": 14.601,
+          "transform": [
+            {
+              "scale": [0.03968, 0.03968, 0.03968]
+            },
+            {
+              "translate": [3.5, 0.42, -38.4963]
+            }
+          ]
+        },
+        {
+          "time": 14.701,
+          "transform": [
+            {
+              "scale": [0.04464, 0.04464, 0.04464]
+            },
+            {
+              "translate": [3.5, 0.42, -38.5523]
+            }
+          ]
+        },
+        {
+          "time": 14.801,
+          "transform": [
+            {
+              "scale": [0.05102, 0.05102, 0.05102]
+            },
+            {
+              "translate": [3.5, 0.42, -38.6083]
+            }
+          ]
+        },
+        {
+          "time": 14.901,
+          "transform": [
+            {
+              "scale": [0.05952, 0.05952, 0.05952]
+            },
+            {
+              "translate": [3.5, 0.42, -38.6643]
+            }
+          ]
+        },
+        {
+          "time": 15.001,
+          "transform": [
+            {
+              "scale": [0.07143, 0.07143, 0.07143]
+            },
+            {
+              "translate": [3.5, 0.42, -38.7204]
+            }
+          ]
+        },
+        {
+          "time": 15.101,
+          "transform": [
+            {
+              "scale": [0.08929, 0.08929, 0.08929]
+            },
+            {
+              "translate": [3.5, 0.42, -38.7764]
+            }
+          ]
+        },
+        {
+          "time": 15.201,
+          "transform": [
+            {
+              "scale": [0.11905, 0.11905, 0.11905]
+            },
+            {
+              "translate": [3.5, 0.42, -38.8324]
+            }
+          ]
+        },
+        {
+          "time": 15.301,
+          "transform": [
+            {
+              "scale": [0.17857, 0.17857, 0.17857]
+            },
+            {
+              "translate": [3.5, 0.42, -38.8884]
+            }
+          ]
+        },
+        {
+          "time": 15.401,
+          "transform": [
+            {
+              "scale": [0.35714, 0.35714, 0.35714]
+            },
+            {
+              "translate": [3.5, 0.42, -38.9444]
+            }
+          ]
+        },
+        {
+          "time": 15.451,
+          "transform": [
+            {
+              "scale": [0.71429, 0.71429, 0.71429]
+            },
+            {
+              "translate": [3.5, 0.42, -38.9724]
+            }
+          ]
+        },
+        {
+          "time": 19.16,
+          "transform": [
+            {
+              "scale": [0.71429, 0.71429, 0.71429]
+            },
+            {
+              "translate": [3.5, 0.42, -41.05]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

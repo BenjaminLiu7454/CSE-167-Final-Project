@@ -1,0 +1,26 @@
+# Black screen-filling card with a doorway-shaped hole (same 1.5 x 2.36 m
+# proportions as the hallway's black door, in the scene's 0.28 scale).
+# The scene file keeps it just in front of the camera after the cut and scales
+# it up, so the street "opens up" through a growing doorway out of the dark.
+# Hole: x -0.21..0.21, y -0.442..0.218 (centered a bit below eye level,
+# like a real doorway). Outer edge: +/-50. Faces the camera (+z).
+v -50 -50 0
+v  50 -50 0
+v  50  50 0
+v -50  50 0
+v -0.21 -0.442 0
+v  0.21 -0.442 0
+v  0.21  0.218 0
+v -0.21  0.218 0
+# bottom band
+f 1 2 6
+f 1 6 5
+# top band
+f 8 7 3
+f 8 3 4
+# left band
+f 1 5 8
+f 1 8 4
+# right band
+f 6 2 3
+f 6 3 7

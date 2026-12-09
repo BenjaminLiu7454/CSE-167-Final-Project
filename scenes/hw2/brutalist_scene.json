@@ -1,0 +1,62 @@
+{
+  "duration": 8.0,
+  "camera": {
+    "resolution": [1280, 720],
+    "s": 0.6,
+    "z_near": 0.05,
+    "transform_keyframes": [
+      {
+        "time": 0.0,
+        "transform": [
+          {
+            "lookat": {
+              "position": [3.98, 1.0, 7.62],
+              "target": [-0.32, 7.5, 1.47],
+              "up": [0, 1, 0]
+            }
+          }
+        ]
+      },
+      {
+        "time": 4.0,
+        "transform": [
+          {
+            "lookat": {
+              "position": [3.46, 1.3, 7.24],
+              "target": [0.5, 7.5, 0.9],
+              "up": [0, 1, 0]
+            }
+          }
+        ]
+      },
+      {
+        "time": 8.0,
+        "transform": [
+          {
+            "lookat": {
+              "position": [3.15, 1.6, 6.92],
+              "target": [1.47, 7.0, 0.64],
+              "up": [0, 1, 0]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "background": [1.0, 0.0, 0.00],
+  "light": {
+    "light_dir": [0.4, 0.8, 0.45],
+    "light_color": [1, 1, 1]
+  },
+  "objects": [
+    {
+      "filename": "scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 4.0,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      }
+    }
+  ]
+}

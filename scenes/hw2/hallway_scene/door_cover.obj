@@ -1,0 +1,13 @@
+# Flat black plane covering the doorway at the end of the hallway.
+# Same coordinates as scene.gltf (meters, before the scene's 0.28 scale),
+# sitting 1.5 cm in front of the end wall (wall face is at x = 2.815).
+v 2.83 0.03 -1.585
+v 2.83 0.03 -3.085
+v 2.83 2.387 -3.085
+v 2.83 2.387 -1.585
+vt 0 0
+vt 1 0
+vt 1 1
+vt 0 1
+f 1/1 2/2 3/3
+f 1/1 3/3 4/4

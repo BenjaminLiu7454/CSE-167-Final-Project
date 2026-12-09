@@ -1,0 +1,8 @@
+Model Information:
+* title:	Vintage Grandfather Clock
+* source:	https://sketchfab.com/3d-models/vintage-grandfather-clock-a0736779404a4a6b94e61dbaa500651d
+* author:	Prince Obrymec (https://sketchfab.com/prince-obrymec)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

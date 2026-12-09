@@ -1,0 +1,11 @@
+Model Information:
+* title:	Hallway
+* source:	https://sketchfab.com/3d-models/hallway-1678193e0f1740cb9847b8aa487cd5ea
+* author:	neutralize (say thanks) (https://sketchfab.com/neutralize)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Hallway" (https://sketchfab.com/3d-models/hallway-1678193e0f1740cb9847b8aa487cd5ea) by neutralize (say thanks) (https://sketchfab.com/neutralize) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

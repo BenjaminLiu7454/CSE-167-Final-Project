@@ -1,0 +1,103 @@
+CSE 167 Final Project - 3D model attributions
+=============================================
+
+Models below come from Sketchfab unless noted. Folder names are under scenes/hw2/.
+
+
+Hallway scene (scenes/hw2/hallway_scene/hallway_scene.json)
+-----------------------------------------------------------
+All of these models now live in scenes/hw2/hallway_scene/models/.
+
+"Hallway" by neutralize
+  https://sketchfab.com/3d-models/hallway-1678193e0f1740cb9847b8aa487cd5ea
+  Author: https://sketchfab.com/neutralize
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Folder: hallway_scene/models/hallway/
+
+"Wooden Table_8MB" by Mehdi Shahsavan
+  https://sketchfab.com/3d-models/wooden-table-8mb-a776babee9144e71ba90b473a4a5cfaa
+  Author: https://sketchfab.com/ahmagh2e
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Folder: hallway_scene/models/wooden_table/
+
+"Table" by yryabchenko
+  https://sketchfab.com/3d-models/table-1132fa2850a24917892733566bd68e74
+  Author: https://sketchfab.com/yryabchenko
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Folder: hallway_scene/models/round_table/
+
+"Table Lamp 01" by Nick Havas
+  https://sketchfab.com/3d-models/table-lamp-01-6c395859886f405fb065b31b3e41d680
+  Author: https://sketchfab.com/nickhavas
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Folder: hallway_scene/models/table_lamp/
+
+"Lamp" by Matt LeMoine
+  https://sketchfab.com/3d-models/lamp-2b14055dc8054ec79b4d0d7e8f00be1e
+  Author: https://sketchfab.com/Matt_LeMoine
+  License: CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Note: non-commercial use only; anything made from this model must be
+  shared under the same license.
+  Folder: hallway_scene/models/floor_lamp/
+
+
+"Vintage Grandfather Clock" by Prince Obrymec
+  https://sketchfab.com/3d-models/vintage-grandfather-clock-a0736779404a4a6b94e61dbaa500651d
+  Author: https://sketchfab.com/prince-obrymec
+  License: Sketchfab Standard (https://sketchfab.com/licenses)
+  Folder: hallway_scene/models/grandfather_clock/
+
+"abandoned city street for games" by dasy444
+  https://sketchfab.com/3d-models/abandoned-city-street-for-games-0232bce6a27d477c947b6ef4e985fff2
+  Author: https://sketchfab.com/dasy444
+  License: Sketchfab Standard (https://sketchfab.com/licenses)
+  Folder: hallway_scene/models/street/
+
+Stanford Dragon
+  Stanford 3D Scanning Repository, Stanford University Computer Graphics Laboratory
+  http://graphics.stanford.edu/data/3Dscanrep/
+  File: hallway_scene/models/dragon/dragon_small.ply
+  (Simplified to ~20k triangles from stanford_dragon_baked.ply, which came
+  with the HW2 starter files.)
+
+
+Other scenes and models
+-----------------------
+
+"Pochita True Form; Hero of Hell (available now)" by 3D guy
+  https://sketchfab.com/3d-models/pochita-true-form-hero-of-hell-available-now-30afcef1e5294037bfd65b09050d8449
+  Author: https://sketchfab.com/fory3d
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Folder: downloaded models/pochita_true_form_hero_of_hell_available_now (1)/
+  (Fan-made model of a character from Chainsaw Man; the character itself
+  belongs to its original creators.)
+
+"Building Hallway" by jimbogies
+  https://sketchfab.com/3d-models/building-hallway-b8088f23f2064eb6a929014032eff6f1
+  Author: https://sketchfab.com/jimbogies
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Folder: building_hallway (1)/
+
+"Brutalist Building" by abhayexe
+  https://sketchfab.com/3d-models/brutalist-building-3c35d6bca3004e89959936c8b50bd0af
+  Author: https://sketchfab.com/abhayexe
+  License: Sketchfab Standard (https://sketchfab.com/licenses)
+  Folder: brutalist_building/
+
+"Meat" by Coffeek
+  https://skfb.ly/o6rJu
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  Files: meat.obj, color.jpg
+
+"Chainsaw-Man (No Rigged bone)" by KenzoDkohno22T
+  https://skfb.ly/pLVTR
+  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  File: Chainsaw-Man No Rigged fbx.obj
+
+
+Course starter files
+--------------------
+
+The remaining files in scenes/hw2 (avocado, Stanford bunny / dragon /
+armadillo, torus, uv sphere, etc.) came with the CSE 167 HW2 starter code.
+TODO: add their original credits if the write-up needs them.

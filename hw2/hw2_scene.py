@@ -15,6 +15,7 @@ class TriangleMesh:
         model_matrix -> [4, 4] numpy array
         material -> {'Kd': (float, float, float),
                       'texture': string,
+                      'texture_image': PIL image (from glTF files),
                       'Ks': (float, float, float)
                       'exponent': float}
     """
@@ -120,9 +121,38 @@ class Scene:
             f")"
         )
 
+def gltf_material(mesh):
+    """
+    Read the base color from a glTF (PBR) material, so a .gltf/.glb file
+    brings its own texture. Returns a dict that parse_scene() uses as the
+    default material; anything under "material" in the scene JSON overrides it.
+    """
+    material = {}
+    mat = getattr(mesh.visual, 'material', None)
+    if mat is None:
+        return material
+    image = getattr(mat, 'baseColorTexture', None)
+    if image is not None:
+        # a PIL image (embedded in .glb, or loaded from the .gltf's folder)
+        material['texture_image'] = image
+    else:
+        factor = getattr(mat, 'baseColorFactor', None)
+        if factor is not None:
+            # glTF colors are linear; Kd goes into an sRGB texture, so encode it
+            linear = np.asarray(factor[:3], dtype=np.float32) / 255.0
+            srgb = np.where(linear <= 0.0031308, 12.92 * linear,
+                            1.055 * np.power(linear, 1.0 / 2.4) - 0.055)
+            material['Kd'] = srgb.tolist()
+    return material
+
+
 def parse_triangle_mesh(filename: str) -> TriangleMesh:
-    if filename.lower().endswith(('.ply', '.obj')):                             # parse obj files
-        mesh = trimesh.load_mesh(filename, process=False)
+    ext = os.path.splitext(filename)[1].lower()
+    file_material = {}
+    if ext in ('.ply', '.obj', '.gltf', '.glb'):                               # parse ply, obj and gltf/glb files
+        # force='mesh' merges multi-part files (OBJ groups, glTF nodes) into one
+        # mesh, with each glTF node's transform applied
+        mesh = trimesh.load(filename, process=False, force='mesh')
 
         vertices = np.asarray(mesh.vertices, dtype=np.float32)
         faces = np.asarray(mesh.faces, dtype=np.int32)
@@ -134,7 +164,11 @@ def parse_triangle_mesh(filename: str) -> TriangleMesh:
 
         uv = getattr(mesh.visual, 'uv', None)
         if uv is not None and len(uv) == len(vertices):                         # checks if UV array doesn't line up one per vertex
-            vertex_uvs = np.asarray(uv, dtype=np.float32)
+            vertex_uvs = np.array(uv, dtype=np.float32)
+            if ext in ('.obj', '.gltf', '.glb'):
+                # trimesh returns OpenGL-style UVs (v = 0 at the bottom of the
+                # image); this renderer samples with v = 0 at the top, like glTF
+                vertex_uvs[:, 1] = 1.0 - vertex_uvs[:, 1]
         else:
             # if there's no UVs we set everything to 00
             vertex_uvs = np.zeros(
@@ -146,6 +180,9 @@ def parse_triangle_mesh(filename: str) -> TriangleMesh:
                 dtype=np.float32) / 255.0
         else:
             vertex_colors = np.ones_like(vertices)
+
+        if ext in ('.gltf', '.glb'):
+            file_material = gltf_material(mesh)
 
     else:
         with open(filename, 'r') as f:
@@ -178,7 +215,7 @@ def parse_triangle_mesh(filename: str) -> TriangleMesh:
         vertex_normals, vertex_uvs,
         model_matrix=np.eye(4, dtype=np.float32),
         transform_keyframes=[],
-        material={})
+        material=file_material)
 
 def compose_transformations(transformations):
     """
@@ -263,11 +300,21 @@ def parse_scene(filename : str) -> Scene:
                 mesh.model_matrix = compose_transformations(obj['transform'])
             if 'transform_keyframes' in obj:
                 mesh.transform_keyframes = obj['transform_keyframes']
+            # Hatching options (proj renderer):
+            #   "mapping": "auto" (UVs if the mesh has them), "uv" or "triplanar"
+            #   "hatch_scale": TAM tiles per UV unit / across the object (triplanar)
+            mesh.mapping = obj.get('mapping', 'auto')
+            mesh.hatch_scale = obj.get('hatch_scale', None)
+            #   "flat_color": [r, g, b] draws the object as one solid color (no hatching)
+            mesh.flat_color = obj.get('flat_color', None)
             # Use dictionary merging to set default material parameters
+            # (defaults, then the mesh file's own material, e.g. from glTF,
+            #  then the scene JSON's "material", which wins)
             mesh.material = {
                 'Kd': [0.5, 0.5, 0.5],
                 'Ks': [0.5, 0.5, 0.5],
                 'exponent': 32.0,
+                **mesh.material,
                 **obj.get('material', {})
             }
             meshes.append(mesh)
@@ -283,4 +330,4 @@ def parse_scene(filename : str) -> Scene:
             if 'light_color' in light:
                 light_color = light['light_color']
 
-    return Scene(camera, background, meshes, duration, light_dir, light_color)
+    return Scene(camera, background, meshes, duration, light_dir, light_color)

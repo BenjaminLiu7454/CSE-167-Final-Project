@@ -23,6 +23,7 @@ uniform int use_triplanar;                                                      
 uniform float3 obj_min;                                                         // bounding box min (object space)
 uniform float obj_extent;                                                       // bounding box longest side
 uniform float triplanar_sharpness;                                              // ~6: higher = narrower blend zones
+uniform float4 flat_color;                                                      // FLAT: w = 1 -> draw this object as one solid color, no hatching
 
 struct VertexOutput {
     float4 position : SV_Position;
@@ -113,6 +114,9 @@ FragOut fragment_main(VertexOutput input) {
     coverage = smoothstep(0.1, 0.55, coverage);                                 // NEW smoothtep so grey becomes either solid ink or nothing
     float3 color = lerp(paper_color, ink_color, coverage);                      // linearally interpolates paper color, ink, coverage 
     FragOut o;                                                                  // store all values in the output o
+    if (flat_color.w > 0.5) {                                                   // FLAT: solid color objects (e.g. black plane over a doorway)
+        color = flat_color.rgb;
+    }
         o.color = float4(pow(color, 2.2), 1.0);
         //o.normal_depth = float4(n, length(camera_position - input.world_position));
         o.normal_depth = float4(flatn, length(camera_position - input.world_position)); // using flat face normals for face depth instead of smooth

@@ -1,0 +1,27 @@
+# Black "doorway" the camera walks out of right after the cut to the street.
+# Same opening size as the hallway's black door (1.5 m x 2.36 m, in the scene's
+# 0.28 scale), 4 m deep. Open end at z = 0 faces -z (down the street);
+# drawn solid black with "flat_color" in the scene file.
+v -0.21 0.00 0.00
+v  0.21 0.00 0.00
+v  0.21 0.62 0.00
+v -0.21 0.62 0.00
+v -0.21 0.00 1.12
+v  0.21 0.00 1.12
+v  0.21 0.62 1.12
+v -0.21 0.62 1.12
+# floor
+f 1 2 6
+f 1 6 5
+# ceiling
+f 4 8 7
+f 4 7 3
+# left wall
+f 1 5 8
+f 1 8 4
+# right wall
+f 2 3 7
+f 2 7 6
+# back wall
+f 5 6 7
+f 5 7 8

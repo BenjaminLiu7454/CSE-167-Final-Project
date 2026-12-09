@@ -56,6 +56,10 @@ def create_Kd_texture(slang_device, material, scene_dir):
         rgba = np.asarray(
             Image.open(filename).convert('RGBA'),
             dtype=np.uint8)
+    elif 'texture_image' in material:                                       # glTF: texture embedded in the file
+        rgba = np.asarray(
+            material['texture_image'].convert('RGBA'),
+            dtype=np.uint8)
     else:
         color = material['Kd']
         rgba = np.array(
@@ -477,7 +481,7 @@ def hw2_7(args):
 
             # SELECT LOD FOR THIS MESH
 
-            selected_lod = select_lod(model_matrix, camera_position)
+            selected_lod = "select_lod(model_matrix, camera_position)"
 
             # Get the selected GPU mesh.
             gpu_mesh = lod_meshes[selected_lod]
@@ -744,9 +748,15 @@ def proj(args):
 
         uv = mesh.vertex_uvs
 
-        use_triplanar = not (
-            len(uv) and np.ptp(uv, axis=0).max() > 1e-6
-        )
+        mapping = getattr(mesh, 'mapping', 'auto')       # set per object in the scene JSON
+        if mapping == 'triplanar':
+            use_triplanar = True                         # ignore the mesh's UVs
+        elif mapping == 'uv':
+            use_triplanar = False                        # always use the UVs
+        else:                                            # "auto": triplanar only if there are no UVs
+            use_triplanar = not (
+                len(uv) and np.ptp(uv, axis=0).max() > 1e-6
+            )
 
         obj_min = mesh.vertices.min(axis=0)
 
@@ -759,7 +769,12 @@ def proj(args):
             'lods': lod_meshes,
             'use_triplanar': int(use_triplanar),
             'obj_min': obj_min,
-            'obj_extent': obj_extent
+            'obj_extent': obj_extent,
+            'hatch_scale': float(getattr(mesh, 'hatch_scale', None) or 4.0),
+            # FLAT: optional solid color from the scene JSON ("flat_color": [r, g, b])
+            'flat_color': (spy.float4(*getattr(mesh, 'flat_color'), 1.0)
+                           if getattr(mesh, 'flat_color', None) is not None
+                           else spy.float4(0.0, 0.0, 0.0, 0.0))
         })
 
     # RENDER TARGETS
@@ -937,7 +952,7 @@ def proj(args):
             # Select LOD
 
             selected_lod = select_lod(model_matrix,camera_position)
-
+            #selected_lod = "low"          # TEMP: force LOD for comparison renders
             lod_data = gpu_mesh['lods'][selected_lod]
 
             # TRANSFORM MATRICES
@@ -969,7 +984,7 @@ def proj(args):
             # Tone art map properties.
             cursor.find_field("tam").write(tam)
             cursor.find_field("tam_sampler").write(tam_sampler)
-            cursor.find_field("hatch_scale").write(4.0)
+            cursor.find_field("hatch_scale").write(gpu_mesh['hatch_scale'])
             cursor.find_field("ink_color").write(INK)
             # Triplanar properties.
             cursor.find_field("use_triplanar").write(gpu_mesh['use_triplanar'])
@@ -977,6 +992,7 @@ def proj(args):
             cursor.find_field("obj_extent").write(gpu_mesh['obj_extent'])
 
             cursor.find_field("triplanar_sharpness").write(6.0)
+            cursor.find_field("flat_color").write(gpu_mesh['flat_color'])      # FLAT
 
 
             render_pass.set_render_state(lod_data['render_state'])
@@ -1002,7 +1018,7 @@ def proj(args):
                 'height': height,
                 'depth_thresh': 0.06,
                 'normal_thresh': 0.6,
-                'radius': 2,
+                'radius': 1,
                 'line_color': INK,
                 'boil_frame': int(t * 8),
                 'boil_amount': 1.5,
