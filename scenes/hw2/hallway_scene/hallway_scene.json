@@ -582,7 +582,16 @@
           "scale": [1.12, 1.12, 1.12]
         },
         {
-          "translate": [2.94, -0.05, -65.008]
+          "translate": [-0.56, 0.0, -1.008]
+        },
+        {
+          "rotate_y": [40]
+        },
+        {
+          "rotate_z": [5]
+        },
+        {
+          "translate": [3.5, -0.05, -65.0]
         }
       ]
     },
@@ -600,6 +609,29 @@
         },
         {
           "translate": [4.7, 0.015, -43.0]
+        }
+      ]
+    },
+    {
+      "filename": "models/floor_lamp/scene.gltf",
+      "mapping": "triplanar",
+      "hatch_scale": 2.2,
+      "material": {
+        "Ks": [0.04, 0.04, 0.04],
+        "exponent": 16.0
+      },
+      "transform": [
+        {
+          "scale": [0.0028, 0.0028, 0.0028]
+        },
+        {
+          "rotate_x": [88.34]
+        },
+        {
+          "rotate_y": [25]
+        },
+        {
+          "translate": [1.15, 0.0885, -0.62]
         }
       ]
     }

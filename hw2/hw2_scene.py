@@ -330,4 +330,4 @@ def parse_scene(filename : str) -> Scene:
             if 'light_color' in light:
                 light_color = light['light_color']
 
-    return Scene(camera, background, meshes, duration, light_dir, light_color)
+    return Scene(camera, background, meshes, duration, light_dir, light_color)
