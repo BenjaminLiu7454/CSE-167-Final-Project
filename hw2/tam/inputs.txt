@@ -1,0 +1,1 @@
+uv run python hw2tamgenmapgen.py hw2tamgenstrokes -o hw2tam --seed 0 --mips 5 --thickness 0.5 --opacity 1.0 --max-rot 1.5 --min-len 0.45 --max-len 0.95 --darkest 0.75 --cross-from 3 --spacing-jitter 0.2

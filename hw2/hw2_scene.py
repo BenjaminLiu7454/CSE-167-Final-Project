@@ -121,7 +121,7 @@ class Scene:
         )
 
 def parse_triangle_mesh(filename: str) -> TriangleMesh:
-    if filename.lower().endswith('.ply'):
+    if filename.lower().endswith(('.ply', '.obj')):                             # parse obj files
         mesh = trimesh.load_mesh(filename, process=False)
 
         vertices = np.asarray(mesh.vertices, dtype=np.float32)
@@ -133,7 +133,7 @@ def parse_triangle_mesh(filename: str) -> TriangleMesh:
             mesh.vertex_normals, dtype=np.float32)
 
         uv = getattr(mesh.visual, 'uv', None)
-        if uv is not None:
+        if uv is not None and len(uv) == len(vertices):                         # checks if UV array doesn't line up one per vertex
             vertex_uvs = np.asarray(uv, dtype=np.float32)
         else:
             # if there's no UVs we set everything to 00

@@ -9,7 +9,9 @@ import statistics
 import numpy as np
 import image
 from PIL import Image
-import os
+import os   
+import video                                                                    # video
+
 
 def interpolate_transformation(transform_keyframes, t):
     if t <= transform_keyframes[0]["time"]:             #from hw 1
@@ -90,7 +92,7 @@ def simplify_mesh(vertices, faces, vertex_attributes, target_ratio=0.5):
     vertices = np.asarray(vertices, dtype=np.float32)
     faces = np.asarray(faces, dtype=np.int64)
 
-    # UPDATED: Support arbitrary vertex attributes.
+    # Support arbitrary vertex attributes.
     vertex_attributes = np.asarray(vertex_attributes, dtype=np.float32)
 
     if len(vertices) == 0 or len(faces) == 0:
@@ -111,7 +113,7 @@ def simplify_mesh(vertices, faces, vertex_attributes, target_ratio=0.5):
             vertex_attributes.copy()
         )
 
-    # UPDATED: Validate generic attributes.
+    # Validate generic attributes.
     if vertex_attributes.shape[0] != vertices.shape[0]:
         raise ValueError("Each vertex must have corresponding attributes")
 
@@ -151,7 +153,7 @@ def simplify_mesh(vertices, faces, vertex_attributes, target_ratio=0.5):
         (num_cells, 3), dtype=np.float32
     )
 
-    # UPDATED: Attribute dimension is now flexible.
+    # Attribute dimension is now flexible.
     simplified_attributes = np.zeros((num_cells, vertex_attributes.shape[1]), dtype=np.float32)
 
     for axis in range(3):
@@ -163,7 +165,7 @@ def simplify_mesh(vertices, faces, vertex_attributes, target_ratio=0.5):
             ) / counts
         )
 
-    # UPDATED: Average every attribute channel.
+    # Average every attribute channel.
     for axis in range(vertex_attributes.shape[1]):
         simplified_attributes[:, axis] = (
             np.bincount(vertex_to_cell, weights=vertex_attributes[:, axis], minlength=num_cells) / counts
@@ -232,11 +234,9 @@ def hw2_7(args):
     height = camera.resolution[1]
     a = width / height
 
-    # ============================================================
     # LOD CONFIGURATION
-    # ============================================================
 
-    # UPDATED: Use the LOD ratios from the previous system.
+    # Use the LOD ratios from the previous system.
     LOD_RATIOS = {
         "high": 1.0,
         "medium": 0.5,
@@ -258,18 +258,16 @@ def hw2_7(args):
         else:
             return "low"
 
-    # ============================================================
     # GPU MESH UPLOAD WITH THREE LOD LEVELS
-    # ============================================================
 
     gpu_meshes = []
 
     for mesh in scene.meshes:
 
-        # NEW: Store all LOD versions for this mesh.
+        # Store all LOD versions for this mesh.
         lod_meshes = {}
 
-        # NEW: Combine normals and UVs into one attribute array.
+        # Combine normals and UVs into one attribute array.
         vertex_attributes = np.concatenate(
             [
                 mesh.vertex_normals,
@@ -278,7 +276,7 @@ def hw2_7(args):
             axis=1
         )
 
-        # NEW: Generate each LOD version.
+        # Generate each LOD version.
         for lod_name, ratio in LOD_RATIOS.items():
 
             if ratio == 1.0:
@@ -290,7 +288,7 @@ def hw2_7(args):
 
             else:
 
-                # UPDATED: Simplify positions and attributes together.
+                # Simplify positions and attributes together
                 lod_vertices, lod_faces, lod_attributes = simplify_mesh(
                     mesh.vertices,
                     mesh.faces,
@@ -298,13 +296,13 @@ def hw2_7(args):
                     target_ratio=ratio
                 )
 
-                # NEW: Fallback if simplification removes every triangle.
+                # Fallback if simplification removes every triangle.
                 if len(lod_faces) == 0:
                     lod_vertices = mesh.vertices
                     lod_faces = mesh.faces
                     lod_attributes = vertex_attributes
 
-            # NEW: Separate normals and UVs after simplification.
+            # Separate normals and UVs after simplification.
             lod_normals = lod_attributes[:, :3]
             lod_uvs = lod_attributes[:, 3:5]
 
@@ -347,7 +345,7 @@ def hw2_7(args):
                 'index_format': spy.IndexFormat.uint32,
             })
 
-            # NEW: Store this LOD's GPU resources.
+            # Store this LOD's GPU resources.
             lod_meshes[lod_name] = {
                 'vertices': vertices,
                 'indices': indices,
@@ -359,12 +357,8 @@ def hw2_7(args):
                 'num_faces': len(lod_faces)
             }
 
-        # NEW: Save all three LODs for this mesh.
+        # Save all three LODs for this mesh.
         gpu_meshes.append(lod_meshes)
-
-    # ============================================================
-    # ORIGINAL: COLOR AND DEPTH TEXTURES
-    # ============================================================
 
     color_image = slang_device.create_texture(
         width=width,
@@ -385,9 +379,6 @@ def hw2_7(args):
     color_view = color_image.create_view()
     depth_view = depth_image.create_view()
 
-    # ============================================================
-    # ORIGINAL: RENDER PIPELINE
-    # ============================================================
 
     pipeline = slang_device.create_render_pipeline(
         program=program,
@@ -428,8 +419,464 @@ def hw2_7(args):
         }),
     })
 
+    clip_projection = np.array([
+        [1 / (camera.s * a), 0, 0, 0],
+        [0, 1 / camera.s, 0, 0],
+        [0, 0, -1, -camera.z_near],
+        [0, 0, -1, 0],
+    ], dtype=np.float32)
+
+    Kd_textures = [
+        create_Kd_texture(
+            slang_device,
+            mesh.material,
+            os.path.dirname(args.scene)
+        )
+        for mesh in scene.meshes
+    ]
+
+    Kd_sampler = slang_device.create_sampler()
+
+    # Render frame with LOD selection
+
+    def render_frame(command_encoder, t):
+
+        t = t % scene.duration
+
+        if camera.transform_keyframes:
+            cam_to_world = hw2_scene.compose_transformations(
+                interpolate_transformation(
+                    camera.transform_keyframes, t
+                )
+            )
+        else:
+            cam_to_world = camera.cam_to_world
+
+        view_matrix = np.linalg.inv(cam_to_world)
+
+        # Camera world position used for LOD selection.
+        camera_position = cam_to_world[:3, 3]
+
+        render_pass = command_encoder.begin_render_pass(
+            render_pass_desc
+        )
+
+        # Iterate through each mesh's LOD collection.
+        for mesh, lod_meshes, Kd_texture in zip(
+            scene.meshes, gpu_meshes, Kd_textures
+        ):
+
+            if mesh.transform_keyframes:
+                model_matrix = hw2_scene.compose_transformations(
+                    interpolate_transformation(
+                        mesh.transform_keyframes, t
+                    )
+                )
+            else:
+                model_matrix = mesh.model_matrix
+
+            # SELECT LOD FOR THIS MESH
+
+            selected_lod = select_lod(model_matrix, camera_position)
+
+            # Get the selected GPU mesh.
+            gpu_mesh = lod_meshes[selected_lod]
+
+            normal_matrix = np.linalg.inv(
+                model_matrix[:3, :3]
+            ).T
+
+            normal_matrix = np.asarray(
+                normal_matrix, dtype=np.float32
+            )
+
+            MVP = clip_projection @ view_matrix @ model_matrix
+
+            root = render_pass.bind_pipeline(pipeline)
+            cursor = spy.ShaderCursor(root)
+
+            cursor.find_field("MVP").write(spy.float4x4(MVP))
+            cursor.find_field("model_matrix").write(spy.float4x4(model_matrix))
+            cursor.find_field("normal_matrix").write(spy.float3x3(normal_matrix))
+
+            # Bind LOD buffers.
+            cursor.find_field("vertices").write(gpu_mesh['vertices'])
+            cursor.find_field("vertex_normals").write(gpu_mesh['vertex_normals'])
+            cursor.find_field("vertex_uvs").write(gpu_mesh['vertex_uvs'])
+
+            cursor.find_field("light_dir").write(spy.float3(scene.light_dir))
+            cursor.find_field("light_color").write(spy.float3(scene.light_color))
+            cursor.find_field("camera_position").write(spy.float3(camera_position))
+            cursor.find_field("Kd_texture").write(Kd_texture)
+            cursor.find_field("Kd_sampler").write(Kd_sampler)
+            cursor.find_field("Ks").write(spy.float3(mesh.material['Ks']))
+            cursor.find_field("exponent").write(mesh.material['exponent'])
+
+            # Set render state for selected LOD.
+            render_pass.set_render_state(gpu_mesh['render_state'])
+
+            # Use selected LOD's triangle count.
+            render_pass.draw_indexed(
+                spy.DrawArguments({
+                    "vertex_count": 3 * gpu_mesh['num_faces'],
+                    "instance_count": 1,
+                    "start_index_location": 0,
+                })
+            )
+
+        render_pass.end()
+
+    if args.output == None:
+
+        app = window.App(slang_device, color_image)
+
+        vars = {'time': 0.0}
+
+        def update(t, vars):
+            vars['time'] = t
+            return vars
+
+        def render(command_encoder, vars, img):
+            render_frame(command_encoder, vars['time'])
+
+        app.run(vars, render, update)
+
+    else:
+
+        t = args.time % scene.duration if hasattr(args, 'time') else 0.0
+
+        command_encoder = slang_device.create_command_encoder()
+
+        render_frame(command_encoder, t)
+
+        slang_device.submit_command_buffer(command_encoder.finish())
+
+        image.save_png(args.output,color_image.to_numpy())
+
+
+
+
+def proj(args):
+    slang_device = spy.create_device()
+
+    program = slang_device.load_program(
+        "hw2/proj.slang",
+        ["vertex_main", "fragment_main"]
+    )
+
+    TAM_LAYERS = 6
+    TAM_MIPS = 3
+    TAM_DIR = 'hw2/tam'
+    INK = spy.float3(0.0, 0.0, 0.0)
+
+    # TONE ART MAP TEXTURES
+
+    tam = slang_device.create_texture(
+        type=spy.TextureType.texture_2d_array,
+        format=spy.Format.r8_unorm,
+        width=256,
+        height=256,
+        array_length=TAM_LAYERS,
+        mip_count=TAM_MIPS,
+        usage=(
+            spy.TextureUsage.shader_resource |
+            spy.TextureUsage.copy_destination
+        ),
+    )
+
+    for layer in range(TAM_LAYERS):
+        for mip in range(TAM_MIPS):
+            path = os.path.join(
+                TAM_DIR,
+                f'tone_{layer}_mip{mip}.png'
+            )
+
+            img = Image.open(path).convert('L')
+            coverage = 255 - np.asarray(img, dtype=np.uint8)
+
+            tam.copy_from_numpy(
+                np.ascontiguousarray(coverage),
+                layer=layer,
+                mip=mip
+            )
+
+    tam_sampler = slang_device.create_sampler(
+        min_filter=spy.TextureFilteringMode.linear,
+        mag_filter=spy.TextureFilteringMode.linear,
+        mip_filter=spy.TextureFilteringMode.linear,
+        address_u=spy.TextureAddressingMode.wrap,
+        address_v=spy.TextureAddressingMode.wrap,
+        address_w=spy.TextureAddressingMode.clamp_to_edge,
+    )
+
+    scene = hw2_scene.parse_scene(args.scene)
+    camera = scene.camera
+
+    width = camera.resolution[0]
+    height = camera.resolution[1]
+    a = width / height
+
+    # LOD CONFIGURATION
+
+    LOD_RATIOS = {
+        "high": 1.0,
+        "medium": 0.5,
+        "low": 0.15
+    }
+
+    def select_lod(model_matrix, camera_position):
+        # Get the mesh's world-space position.
+        mesh_position = model_matrix[:3, 3]
+
+        # Calculate the distance between the camera and mesh.
+        distance = np.linalg.norm(
+            mesh_position - camera_position
+        )
+
+        if distance < 10:
+            return "high"
+        elif distance < 25:
+            return "medium"
+        else:
+            return "low"
+
+    # GPU MESH UPLOAD WITH THREE LOD LEVELS
+
+    gpu_meshes = []
+
+    for mesh in scene.meshes:
+
+        lod_meshes = {}
+
+        # Combine normals and UVs into one attribute array.
+        vertex_attributes = np.concatenate(
+            [
+                mesh.vertex_normals,
+                mesh.vertex_uvs
+            ],
+            axis=1
+        )
+
+        # Generate and upload each LOD.
+        for lod_name, ratio in LOD_RATIOS.items():
+
+            if ratio == 1.0:
+                # High LOD uses the original mesh.
+                lod_vertices = mesh.vertices
+                lod_faces = mesh.faces
+                lod_attributes = vertex_attributes
+
+            else:
+                # Simplify the mesh and its vertex attributes.
+                lod_vertices, lod_faces, lod_attributes = simplify_mesh(
+                    mesh.vertices,
+                    mesh.faces,
+                    vertex_attributes,
+                    target_ratio=ratio
+                )
+
+                # Fallback if simplification removes all triangles.
+                if len(lod_faces) == 0:
+                    lod_vertices = mesh.vertices
+                    lod_faces = mesh.faces
+                    lod_attributes = vertex_attributes
+
+            # Separate normals and UVs.
+            lod_normals = lod_attributes[:, :3].copy()
+            lod_uvs = lod_attributes[:, 3:5]
+
+            # Normalize averaged normals.
+            normal_lengths = np.linalg.norm(
+                lod_normals,
+                axis=1,
+                keepdims=True
+            )
+
+            lod_normals = lod_normals / np.maximum(
+                normal_lengths,
+                1e-8
+            )
+
+            # Upload vertices.
+            vertices = buffer.structured_typed_buffer_from_numpy(slang_device,lod_vertices,'float3')
+
+            # Upload normals.
+            vertex_normals = buffer.structured_typed_buffer_from_numpy(slang_device,lod_normals,'float3')
+
+            # Upload UVs.
+            vertex_uvs = buffer.structured_typed_buffer_from_numpy(slang_device,lod_uvs,'float2')
+
+            # Create index buffer.
+            indices_host = np.ascontiguousarray(
+                lod_faces.reshape(-1),
+                dtype=np.uint32
+            )
+
+            indices = slang_device.create_buffer(
+                size=indices_host.nbytes,
+                usage=spy.BufferUsage.index_buffer,
+                data=indices_host
+            )
+
+            # Create render state.
+            render_state = spy.RenderState({
+                'viewports': [
+                    spy.Viewport.from_size(width, height)
+                ],
+                'scissor_rects': [
+                    spy.ScissorRect.from_size(width, height)
+                ],
+                'index_buffer': spy.BufferOffsetPair(indices),
+                'index_format': spy.IndexFormat.uint32,
+            })
+
+            # Store this LOD's GPU resources.
+            lod_meshes[lod_name] = {
+                'vertices': vertices,
+                'indices': indices,
+                'vertex_normals': vertex_normals,
+                'vertex_uvs': vertex_uvs,
+                'render_state': render_state,
+                'num_faces': len(lod_faces)
+            }
+
+        # ========================================================
+        # ORIGINAL TRIPLANAR INFORMATION
+        # ========================================================
+
+        uv = mesh.vertex_uvs
+
+        use_triplanar = not (
+            len(uv) and np.ptp(uv, axis=0).max() > 1e-6
+        )
+
+        obj_min = mesh.vertices.min(axis=0)
+
+        obj_extent = float(
+            (mesh.vertices.max(axis=0) - obj_min).max()
+        )
+
+        # Store LODs and triplanar information together.
+        gpu_meshes.append({
+            'lods': lod_meshes,
+            'use_triplanar': int(use_triplanar),
+            'obj_min': obj_min,
+            'obj_extent': obj_extent
+        })
+
     # ============================================================
-    # ORIGINAL: CAMERA PROJECTION
+    # RENDER TARGETS
+    # ============================================================
+
+    color_image = slang_device.create_texture(
+        width=width,
+        height=height,
+        format=spy.Format.rgba32_float,
+        usage=(
+            spy.TextureUsage.render_target |
+            spy.TextureUsage.shader_resource |
+            spy.TextureUsage.copy_source
+        )
+    )
+
+    depth_image = slang_device.create_texture(
+        width=width,
+        height=height,
+        format=spy.Format.d32_float,
+        usage=spy.TextureUsage.depth_stencil
+    )
+
+    normal_image = slang_device.create_texture(
+        width=width,
+        height=height,
+        format=spy.Format.rgba32_float,
+        usage=(
+            spy.TextureUsage.render_target |
+            spy.TextureUsage.shader_resource
+        )
+    )
+
+    final_image = slang_device.create_texture(
+        width=width,
+        height=height,
+        format=spy.Format.rgba32_float,
+        usage=(
+            spy.TextureUsage.unordered_access |
+            spy.TextureUsage.shader_resource |
+            spy.TextureUsage.copy_source
+        )
+    )
+
+    color_view = color_image.create_view()
+    depth_view = depth_image.create_view()
+    normal_view = normal_image.create_view()
+
+    # ============================================================
+    # RENDER PIPELINE
+    # ============================================================
+
+    pipeline = slang_device.create_render_pipeline(
+        program=program,
+        input_layout=None,
+        primitive_topology=spy.PrimitiveTopology.triangle_list,
+        targets=[
+            spy.ColorTargetDesc({
+                "format": color_image.format
+            }),
+            spy.ColorTargetDesc({
+                "format": normal_image.format
+            })
+        ],
+        depth_stencil=spy.DepthStencilDesc({
+            "format": spy.Format.d32_float,
+            "depth_test_enable": True,
+            "depth_write_enable": True,
+            "depth_func": spy.ComparisonFunc.less,
+        }),
+        rasterizer=spy.RasterizerDesc({
+            "cull_mode": spy.CullMode.none
+        }),
+    )
+
+    # Outline compute shader.
+    outline_shader = device.load_compute_shader(
+        slang_device,
+        'hw2/outline.slang',
+        'outline'
+    )
+
+    render_pass_desc = spy.RenderPassDesc({
+        'color_attachments': [
+            spy.RenderPassColorAttachment({
+                'view': color_view,
+                'load_op': spy.LoadOp.clear,
+                'store_op': spy.StoreOp.store,
+                'clear_value': spy.float4(
+                    scene.background[0],
+                    scene.background[1],
+                    scene.background[2],
+                    1.0
+                ),
+            }),
+            spy.RenderPassColorAttachment({
+                'view': normal_view,
+                'load_op': spy.LoadOp.clear,
+                'store_op': spy.StoreOp.store,
+                'clear_value': spy.float4(
+                    0.0, 0.0, 0.0, 1e6
+                ),
+            }),
+        ],
+        'depth_stencil_attachment': spy.RenderPassDepthStencilAttachment({
+            'view': depth_view,
+            'depth_load_op': spy.LoadOp.clear,
+            'depth_store_op': spy.StoreOp.dont_care,
+            'depth_clear_value': 1.0,
+        }),
+    })
+
+    # ============================================================
+    # CAMERA PROJECTION
     # ============================================================
 
     clip_projection = np.array([
@@ -439,7 +886,10 @@ def hw2_7(args):
         [0, 0, -1, 0],
     ], dtype=np.float32)
 
-    # ORIGINAL: MATERIAL TEXTURES
+    # ============================================================
+    # MATERIAL TEXTURES
+    # ============================================================
+
     Kd_textures = [
         create_Kd_texture(
             slang_device,
@@ -459,11 +909,12 @@ def hw2_7(args):
 
         t = t % scene.duration
 
-        # ORIGINAL: Camera animation.
+        # Camera animation.
         if camera.transform_keyframes:
             cam_to_world = hw2_scene.compose_transformations(
                 interpolate_transformation(
-                    camera.transform_keyframes, t
+                    camera.transform_keyframes,
+                    t
                 )
             )
         else:
@@ -471,116 +922,91 @@ def hw2_7(args):
 
         view_matrix = np.linalg.inv(cam_to_world)
 
-        # NEW: Camera world position used for LOD selection.
+        # Camera world position for LOD selection.
         camera_position = cam_to_world[:3, 3]
 
         render_pass = command_encoder.begin_render_pass(
             render_pass_desc
         )
 
-        # UPDATED: Iterate through each mesh's LOD collection.
-        for mesh, lod_meshes, Kd_texture in zip(
-            scene.meshes, gpu_meshes, Kd_textures
+        for mesh, gpu_mesh, Kd_texture in zip(
+            scene.meshes,
+            gpu_meshes,
+            Kd_textures
         ):
 
-            # ORIGINAL: Mesh animation.
+            # Mesh animation.
             if mesh.transform_keyframes:
                 model_matrix = hw2_scene.compose_transformations(
                     interpolate_transformation(
-                        mesh.transform_keyframes, t
+                        mesh.transform_keyframes,
+                        t
                     )
                 )
             else:
                 model_matrix = mesh.model_matrix
 
             # ====================================================
-            # SELECT LOD FOR THIS MESH
+            # SELECT LOD
             # ====================================================
 
-            selected_lod = select_lod(model_matrix, camera_position)
-
-            # NEW: Get the selected GPU mesh.
-            gpu_mesh = lod_meshes[selected_lod]
-
-            # ORIGINAL: Normal matrix and MVP.
-            normal_matrix = np.linalg.inv(
-                model_matrix[:3, :3]
-            ).T
-
-            normal_matrix = np.asarray(
-                normal_matrix, dtype=np.float32
+            selected_lod = select_lod(
+                model_matrix,
+                camera_position
             )
+
+            lod_data = gpu_mesh['lods'][selected_lod]
+
+            # ====================================================
+            # TRANSFORM MATRICES
+            # ====================================================
+
+            normal_matrix = np.linalg.inv(model_matrix[:3, :3]).T
+
+            normal_matrix = np.asarray(normal_matrix,dtype=np.float32)
 
             MVP = clip_projection @ view_matrix @ model_matrix
 
-            # ORIGINAL: Bind pipeline.
+            # ====================================================
+            # SHADER BINDINGS
+            # ====================================================
+
             root = render_pass.bind_pipeline(pipeline)
             cursor = spy.ShaderCursor(root)
+            cursor.find_field("MVP").write(spy.float4x4(MVP))
+            cursor.find_field("model_matrix").write(spy.float4x4(model_matrix))
+            cursor.find_field("normal_matrix").write(spy.float3x3(normal_matrix))
+            # Bind the selected LOD's vertex buffers.
+            cursor.find_field("vertices").write(lod_data['vertices'])
+            cursor.find_field("vertex_normals").write(lod_data['vertex_normals'])
+            cursor.find_field("vertex_uvs").write(lod_data['vertex_uvs'])
+            # Lighting.
+            cursor.find_field("light_dir").write(spy.float3(scene.light_dir))
+            cursor.find_field("light_color").write(spy.float3(scene.light_color))
+            cursor.find_field("camera_position").write(spy.float3(camera_position))
+            # Material properties.
+            cursor.find_field("Kd_texture").write(Kd_texture)
+            cursor.find_field("Kd_sampler").write(Kd_sampler)
+            cursor.find_field("Ks").write(spy.float3(mesh.material['Ks']))
+            cursor.find_field("exponent").write(mesh.material['exponent'])
+            # Tone art map properties.
+            cursor.find_field("tam").write(tam)
+            cursor.find_field("tam_sampler").write(tam_sampler)
+            cursor.find_field("hatch_scale").write(4.0)
+            cursor.find_field("ink_color").write(INK)
+            # Triplanar properties.
+            cursor.find_field("use_triplanar").write(gpu_mesh['use_triplanar'])
+            cursor.find_field("obj_min").write(spy.float3(gpu_mesh['obj_min']))
+            cursor.find_field("obj_extent").write(gpu_mesh['obj_extent'])
 
-            cursor.find_field("MVP").write(
-                spy.float4x4(MVP)
-            )
+            cursor.find_field("triplanar_sharpness").write(6.0)
 
-            cursor.find_field("model_matrix").write(
-                spy.float4x4(model_matrix)
-            )
 
-            cursor.find_field("normal_matrix").write(
-                spy.float3x3(normal_matrix)
-            )
+            render_pass.set_render_state(lod_data['render_state'])
 
-            # UPDATED: Bind selected LOD buffers.
-            cursor.find_field("vertices").write(
-                gpu_mesh['vertices']
-            )
-
-            cursor.find_field("vertex_normals").write(
-                gpu_mesh['vertex_normals']
-            )
-
-            cursor.find_field("vertex_uvs").write(
-                gpu_mesh['vertex_uvs']
-            )
-
-            # ORIGINAL: Lighting.
-            cursor.find_field("light_dir").write(
-                spy.float3(scene.light_dir)
-            )
-
-            cursor.find_field("light_color").write(
-                spy.float3(scene.light_color)
-            )
-
-            cursor.find_field("camera_position").write(
-                spy.float3(camera_position)
-            )
-
-            # ORIGINAL: Material properties.
-            cursor.find_field("Kd_texture").write(
-                Kd_texture
-            )
-
-            cursor.find_field("Kd_sampler").write(
-                Kd_sampler
-            )
-
-            cursor.find_field("Ks").write(
-                spy.float3(mesh.material['Ks'])
-            )
-
-            cursor.find_field("exponent").write(
-                mesh.material['exponent']
-            )
-
-            # UPDATED: Set render state for selected LOD.
-            render_pass.set_render_state(
-                gpu_mesh['render_state']
-            )
-
-            # UPDATED: Use selected LOD's triangle count.
             render_pass.draw_indexed(
                 spy.DrawArguments({
-                    "vertex_count": 3 * gpu_mesh['num_faces'],
+                    "vertex_count": 3 * lod_data['num_faces'],
                     "instance_count": 1,
                     "start_index_location": 0,
                 })
@@ -588,13 +1014,31 @@ def hw2_7(args):
 
         render_pass.end()
 
-    # ============================================================
-    # ORIGINAL: WINDOW AND OUTPUT HANDLING
-    # ============================================================
+        outline_shader.kernel.dispatch(
+            thread_count=[width, height, 1],
+            command_encoder=command_encoder,
+            vars={
+                'color_in': color_image,
+                'nd_in': normal_image,
+                'out_image': final_image,
+                'width': width,
+                'height': height,
+                'depth_thresh': 0.06,
+                'normal_thresh': 0.6,
+                'radius': 2,
+                'line_color': INK,
+                'boil_frame': int(t * 8),
+                'boil_amount': 1.5,
+                'boil_scale': 24.0,
+            },
+        )
 
     if args.output == None:
 
-        app = window.App(slang_device, color_image)
+        app = window.App(
+            slang_device,
+            final_image
+        )
 
         vars = {'time': 0.0}
 
@@ -603,9 +1047,17 @@ def hw2_7(args):
             return vars
 
         def render(command_encoder, vars, img):
-            render_frame(command_encoder, vars['time'])
+            render_frame(
+                command_encoder,
+                vars['time']
+            )
 
         app.run(vars, render, update)
+
+    elif video.is_video_path(args.output):
+
+        video.save_video(args.output,slang_device,render_frame,final_image,
+            duration=scene.duration,fps=args.fps,seconds=args.seconds)
 
     else:
 
@@ -621,231 +1073,5 @@ def hw2_7(args):
 
         image.save_png(
             args.output,
-            color_image.to_numpy()
+            final_image.to_numpy()
         )
-
-
-
-def proj(args):
-    slang_device = spy.create_device()
-    program = slang_device.load_program(
-        "hw2/proj.slang",
-        ["vertex_main", "fragment_main"]
-    )
-    TAM_LAYERS = 6          # tone_0.png ... tone_5.png from tam_generator.py
-    TAM_MIPS = 3            # 256, 128, 64
-    TAM_DIR = 'hw2/tam'     # wherever you put the tone PNGs
-
-    tam = slang_device.create_texture(
-        type=spy.TextureType.texture_2d_array,
-        format=spy.Format.r8_unorm,
-        width=256, height=256,
-        array_length=TAM_LAYERS, mip_count=TAM_MIPS,
-        usage=spy.TextureUsage.shader_resource | spy.TextureUsage.copy_destination,
-    )
-    for layer in range(TAM_LAYERS):
-        img = Image.open(os.path.join(TAM_DIR, f'tone_{layer}.png')).convert('L')
-        for mip in range(TAM_MIPS):
-            size = 256 >> mip
-            m = img if mip == 0 else img.resize((size, size), Image.LANCZOS)
-            # PNG is white paper / dark ink -> store ink coverage (1 = ink)
-            coverage = 255 - np.asarray(m, dtype=np.uint8)
-            tam.copy_from_numpy(np.ascontiguousarray(coverage), layer=layer, mip=mip)
-
-    tam_sampler = slang_device.create_sampler(
-        min_filter=spy.TextureFilteringMode.linear,
-        mag_filter=spy.TextureFilteringMode.linear,
-        mip_filter=spy.TextureFilteringMode.linear,
-        address_u=spy.TextureAddressingMode.wrap,
-        address_v=spy.TextureAddressingMode.wrap,
-        address_w=spy.TextureAddressingMode.clamp_to_edge,
-    )
-
-    scene = hw2_scene.parse_scene(args.scene)
-    camera = scene.camera
-    width = camera.resolution[0]
-    height = camera.resolution[1]
-    a = width / height
-
-    # Upload meshes to GPU
-    gpu_meshes = []
-    for mesh in scene.meshes:
-        vertices = buffer.structured_typed_buffer_from_numpy(
-            slang_device, mesh.vertices, 'float3')
-        vertex_normals = buffer.structured_typed_buffer_from_numpy(
-            slang_device, mesh.vertex_normals, 'float3')
-        vertex_uvs = buffer.structured_typed_buffer_from_numpy(
-            slang_device, mesh.vertex_uvs, 'float2')
-        indices_host = np.ascontiguousarray(
-            mesh.faces.reshape(-1), dtype=np.uint32)
-        indices = slang_device.create_buffer(
-            size=indices_host.nbytes,
-            usage=spy.BufferUsage.index_buffer,
-            data=indices_host
-        )
-
-        render_state = spy.RenderState({
-            'viewports': [spy.Viewport.from_size(width, height)],
-            'scissor_rects': [spy.ScissorRect.from_size(width, height)],
-            'index_buffer': spy.BufferOffsetPair(indices),
-            'index_format': spy.IndexFormat.uint32,
-        })
-
-        gpu_meshes.append({
-            'vertices': vertices,
-            'indices': indices,
-            'vertex_normals': vertex_normals,
-            'vertex_uvs': vertex_uvs,
-            'render_state': render_state
-        })
-
-    color_image = slang_device.create_texture(
-        width=width,
-        height=height,
-        format=spy.Format.rgba32_float,
-        usage=(spy.TextureUsage.render_target |
-               spy.TextureUsage.shader_resource |
-               spy.TextureUsage.copy_source)
-    )
-
-    depth_image = slang_device.create_texture(
-        width=width,
-        height=height,
-        format=spy.Format.d32_float,
-        usage=spy.TextureUsage.depth_stencil
-    )
-    color_view = color_image.create_view()
-    depth_view = depth_image.create_view()
-
-    pipeline = slang_device.create_render_pipeline(
-        program=program,
-        input_layout=None,
-        primitive_topology=spy.PrimitiveTopology.triangle_list,
-        targets=[
-            spy.ColorTargetDesc({"format": color_image.format})
-        ],
-        depth_stencil=spy.DepthStencilDesc({
-            "format": spy.Format.d32_float,
-            "depth_test_enable": True,
-            "depth_write_enable": True,
-            "depth_func": spy.ComparisonFunc.less,
-        }),
-        rasterizer=spy.RasterizerDesc({
-            "cull_mode": spy.CullMode.none
-        }),
-    )
-
-    render_pass_desc = spy.RenderPassDesc({
-        'color_attachments': [
-            spy.RenderPassColorAttachment({
-                'view': color_view,
-                'load_op': spy.LoadOp.clear,
-                'store_op': spy.StoreOp.store,
-                'clear_value': spy.float4(\
-                    scene.background[0],
-                    scene.background[1], 
-                    scene.background[2], 1.0),
-            })
-        ],
-        'depth_stencil_attachment': spy.RenderPassDepthStencilAttachment({
-            'view': depth_view,
-            'depth_load_op': spy.LoadOp.clear,
-            'depth_store_op': spy.StoreOp.dont_care,
-            'depth_clear_value': 1.0,
-        }),
-    })
-
-    clip_projection = np.array([
-        [1 / (camera.s * a), 0, 0, 0],
-        [0, 1 / camera.s, 0, 0],
-        [0, 0, -1, -camera.z_near],
-        [0, 0, -1, 0],
-    ], dtype=np.float32)
-
-    Kd_textures = [
-        create_Kd_texture(slang_device,
-                          mesh.material,
-                          os.path.dirname(args.scene))
-        for mesh in scene.meshes
-    ]
-
-    Kd_sampler = slang_device.create_sampler()
-
-    def render_frame(command_encoder, t):
-        t = t % scene.duration
-        if camera.transform_keyframes:
-            cam_to_world = hw2_scene.compose_transformations(
-                interpolate_transformation(camera.transform_keyframes, t)
-            )
-        else:
-            cam_to_world = camera.cam_to_world
-
-        view_matrix = np.linalg.inv(cam_to_world)
-
-        render_pass = command_encoder.begin_render_pass(render_pass_desc)
-
-        for mesh, gpu_mesh, Kd_texture in zip(scene.meshes, gpu_meshes, Kd_textures):
-            if mesh.transform_keyframes:
-                model_matrix = hw2_scene.compose_transformations(
-                    interpolate_transformation(mesh.transform_keyframes, t)
-                )
-            else:
-                model_matrix = mesh.model_matrix
-
-            normal_matrix = np.linalg.inv(model_matrix[:3, :3]).T
-            normal_matrix = np.asarray(normal_matrix, dtype=np.float32)
-
-            MVP = clip_projection @ view_matrix @ model_matrix
-
-            root = render_pass.bind_pipeline(pipeline)
-            cursor = spy.ShaderCursor(root)
-
-            cursor.find_field("MVP").write(spy.float4x4(MVP))
-            cursor.find_field("model_matrix").write(spy.float4x4(model_matrix))
-            cursor.find_field("normal_matrix").write(spy.float3x3(normal_matrix))
-            cursor.find_field("vertices").write(gpu_mesh['vertices'])
-            cursor.find_field("vertex_normals").write(gpu_mesh['vertex_normals'])
-            cursor.find_field("vertex_uvs").write(gpu_mesh['vertex_uvs'])
-
-            cursor.find_field("light_dir").write(spy.float3(scene.light_dir))
-            cursor.find_field("light_color").write(spy.float3(scene.light_color))
-            cursor.find_field("camera_position").write(
-                spy.float3(cam_to_world[:3, 3]))
-
-            cursor.find_field("Kd_texture").write(Kd_texture)
-            cursor.find_field("Kd_sampler").write(Kd_sampler)
-            cursor.find_field("Ks").write(spy.float3(mesh.material['Ks']))
-            cursor.find_field("exponent").write(mesh.material['exponent'])
-            cursor.find_field("Kd_texture").write(Kd_texture)
-            cursor.find_field("tam").write(tam)
-            cursor.find_field("tam_sampler").write(tam_sampler)
-            cursor.find_field("hatch_scale").write(6.0)
-
-            render_pass.set_render_state(gpu_mesh['render_state'])
-            render_pass.draw_indexed(spy.DrawArguments({
-                "vertex_count": 3 * len(mesh.faces),
-                "instance_count": 1,
-                "start_index_location": 0,
-            }))
-
-        render_pass.end()
-
-    if args.output == None:
-        app = window.App(slang_device, color_image)
-        vars = {'time': 0.0}
-        def update(t, vars):
-            vars['time'] = t
-            return vars
-
-        def render(command_encoder, vars, img):
-            render_frame(command_encoder, vars['time'])
-
-        app.run(vars, render, update)
-    else:
-        t = args.time % scene.duration if hasattr(args, 'time') else 0.0
-        command_encoder = slang_device.create_command_encoder()
-        render_frame(command_encoder, t)
-        slang_device.submit_command_buffer(
-            command_encoder.finish()
-        )
-        image.save_png(args.output, color_image.to_numpy())
