@@ -72,38 +72,3 @@ Stanford Dragon
   (Simplified to ~20k triangles from stanford_dragon_baked.ply, which came
   with the HW2 starter files.)
 
-
-Other scenes and models
------------------------
-
-"Pochita True Form; Hero of Hell (available now)" by 3D guy
-  https://sketchfab.com/3d-models/pochita-true-form-hero-of-hell-available-now-30afcef1e5294037bfd65b09050d8449
-  Author: https://sketchfab.com/fory3d
-  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Folder: downloaded models/pochita_true_form_hero_of_hell_available_now (1)/
-  (Fan-made model of a character from Chainsaw Man; the character itself
-  belongs to its original creators.)
-
-"Building Hallway" by jimbogies
-  https://sketchfab.com/3d-models/building-hallway-b8088f23f2064eb6a929014032eff6f1
-  Author: https://sketchfab.com/jimbogies
-  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Folder: building_hallway (1)/
-
-"Meat" by Coffeek
-  https://skfb.ly/o6rJu
-  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Files: meat.obj, color.jpg
-
-"Chainsaw-Man (No Rigged bone)" by KenzoDkohno22T
-  https://skfb.ly/pLVTR
-  License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  File: Chainsaw-Man No Rigged fbx.obj
-
-
-Course starter files
---------------------
-
-The remaining files in scenes/hw2 (avocado, Stanford bunny / dragon /
-armadillo, torus, uv sphere, etc.) came with the CSE 167 HW2 starter code.
-TODO: add their original credits if the write-up needs them.
